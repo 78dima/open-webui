@@ -42,20 +42,24 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Explicit image tag
+      - name: Explicit image tags
         id: version
         shell: bash
         run: |
+          repo="ghcr.io/78dima/open-webui-legal"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            tags="${repo}:${GITHUB_REF_NAME#v}"
+          elif [[ "$GITHUB_REF" == "refs/heads/ai-dvokat-0.13" ]]; then
+            tags="${repo}:0.13.0-ai9-${GITHUB_SHA::12},${repo}:0.13.0-ai9-dev"
           else
-            echo "tag=0.13.0-ai7-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+            tags="${repo}:0.13.0-ai9-${GITHUB_SHA::12}"
           fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: ghcr.io/78dima/open-webui-legal:${{ steps.version.outputs.tag }}
+          tags: ${{ steps.version.outputs.tags }}
           build-args: |
             BUILD_HASH=${{ github.sha }}
             BUILD_CHANNEL=ai-dvokat
