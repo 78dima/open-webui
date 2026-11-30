@@ -54,6 +54,7 @@
 				folderId={visitedFolder}
 				section={activeSection}
 				sub={activeSub}
+				paused={isStandalone}
 				bind:title
 			/>
 		{/key}

@@ -31,10 +31,9 @@ export type FolderFilesState = {
 /** Пока идёт только работа по делу (карточки, паспорт, проходы…), страница раз в 5 с спрашивает лёгкую ручку
  *  `…/work`, а обзор целиком — когда состав работы изменился, после действия юриста и не реже этого срока (мс). */
 export const FULL_EVERY_MS = 30000;
-/** В простое (работы нет, файлы не принимаются) открытая и видимая страница спрашивает лёгкую ручку `…/work` с этим
- *  сроком (мс), обзор целиком — по-прежнему не реже `FULL_EVERY_MS` и сразу при смене состава работы: вторая вкладка
- *  и страница, открытая до действия, узнают о работе не позже чем через 10 с (Д-8 живой проверки 23.11, решение
- *  координатора). Скрытая вкладка не спрашивает (`poll.ts`). Прежний сервис без поля `work` — прежние 30 с. */
+/** В простое (работы нет, файлы не принимаются) открытая и видимая страница спрашивает только лёгкую ручку `…/work`
+ *  с этим сроком (мс), а обзор целиком запрашивает лишь при смене состава работы, после действия или при возвращении
+ *  вкладки (Д-8). Скрытая вкладка не спрашивает (`poll.ts`). Прежний сервис без поля `work` — прежние 30 с. */
 export const IDLE_WORK_EVERY_MS = 10000;
 /** Тайм-аут запросов опроса (лёгкого `…/work` и обзора в цикле), мс; у действий юриста тайм-аута нет (Р-10). */
 export const POLL_TIMEOUT_MS = 15000;
@@ -67,6 +66,7 @@ export type CaseState = {
 	 *  (на прежней странице всё жило на одной странице; здесь раздел при уходе снимается, а выбранное остаётся). */
 	keep: <T extends object>(key: string, initial: T) => T;
 	createCase: () => Promise<void>;
+	setPaused: (paused: boolean) => void;
 	stop: () => void;
 };
 
@@ -85,6 +85,7 @@ export function createCaseState(
 	const folderFilesState = writable<FolderFilesState>({ files: null, error: null, loading: false });
 	const kept = new Map<string, object>();
 	let stopped = false;
+	let isPaused = false;
 	let coalesceTimer: ReturnType<typeof setTimeout> | null = null;
 	let lastWriteRefreshAt = 0;
 	let prevBusyUploads: string | null = null;
@@ -94,6 +95,10 @@ export function createCaseState(
 
 	function scheduleRefresh() {
 		if (stopped) return;
+		if (isPaused) {
+			wantFull = true;
+			return;
+		}
 		const now = Date.now();
 		const elapsed = now - lastWriteRefreshAt;
 		if (!coalesceTimer && elapsed >= coalesceMs) {
@@ -107,6 +112,10 @@ export function createCaseState(
 				() => {
 					coalesceTimer = null;
 					if (stopped) return;
+					if (isPaused) {
+						wantFull = true;
+						return;
+					}
 					lastWriteRefreshAt = Date.now();
 					wantFull = true;
 					void poller.refresh(true);
@@ -157,6 +166,7 @@ export function createCaseState(
 
 	const poller = createPoller({
 		run: async (signal) => {
+			if (stopped || isPaused) return;
 			try {
 				const cur = get(data);
 				let lightWas404 = false;
@@ -165,7 +175,7 @@ export function createCaseState(
 					!wantFull &&
 					!noWorkEndpoint &&
 					lightOk(cur) &&
-					Date.now() - fullAt < FULL_EVERY_MS
+					(!workOnly(cur, uploads.running()) || Date.now() - fullAt < FULL_EVERY_MS)
 				) {
 					// лёгкий запрос: счёт задач в строке хода тикает, обзор целиком не собирается; при сбое лёгкого
 					// запроса тем же заходом идём в обзор целиком, «нет связи» не ставим (Р-10)
@@ -174,7 +184,7 @@ export function createCaseState(
 							path('/work'),
 							{ signal, timeoutMs: POLL_TIMEOUT_MS }
 						);
-						if (stopped) return;
+						if (stopped || isPaused) return;
 						const same =
 							workKey(light.work) === workKey(cur.work) &&
 							(light.paused?.reason ?? '') === (cur.paused?.reason ?? '') &&
@@ -188,14 +198,14 @@ export function createCaseState(
 						}
 						// состав работы изменился (группа закончилась или началась) — обзор целиком тем же заходом
 					} catch (lightErr) {
-						if ((lightErr as Error)?.name === 'AbortError' || stopped) return;
+						if ((lightErr as Error)?.name === 'AbortError' || stopped || isPaused) return;
 						if (failure(lightErr).kind === 'not_found') lightWas404 = true;
 						// идём в обзор целиком тем же заходом
 					}
 				}
-				wantFull = false;
 				const next = await rawApi.get<CaseData>(path(), { signal, timeoutMs: POLL_TIMEOUT_MS });
-				if (stopped) return;
+				if (stopped || isPaused) return;
+				wantFull = false;
 				if (lightWas404) noWorkEndpoint = true;
 				fullAt = Date.now();
 				data.set(next);
@@ -211,7 +221,7 @@ export function createCaseState(
 					void loadFolderFiles();
 				prevBusyUploads = busyKey;
 			} catch (error) {
-				if ((error as Error)?.name === 'AbortError' || stopped) return;
+				if ((error as Error)?.name === 'AbortError' || stopped || isPaused) return;
 				const f = failure(error);
 				if (f.kind === 'not_found') {
 					// дело удалили или доступ сняли, пока страница открыта: «Не найдено» вместо прежних данных на экране
@@ -237,6 +247,7 @@ export function createCaseState(
 	const onVisible = () => {
 		// дела больше нет (обзор ответил «Не найдено») — спрашивать нечего, пока страницу не откроют заново
 		if (
+			!isPaused &&
 			typeof document !== 'undefined' &&
 			!document.hidden &&
 			get(boot)?.has_case &&
@@ -273,7 +284,7 @@ export function createCaseState(
 			if (!b.has_case) return;
 			if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
 			void loadFolderFiles();
-			await poller.refresh();
+			if (!isPaused) await poller.refresh();
 		} catch (error) {
 			if (!stopped) bootError.set(failure(error));
 		}
@@ -292,6 +303,7 @@ export function createCaseState(
 		start,
 		refresh: () => {
 			wantFull = true;
+			if (isPaused || stopped) return Promise.resolve();
 			return poller.refresh(true);
 		},
 		reloadFolderFiles: loadFolderFiles,
@@ -302,6 +314,25 @@ export function createCaseState(
 		async createCase() {
 			await rawApi.post(path());
 			await start();
+		},
+		setPaused(paused: boolean) {
+			if (paused) {
+				if (isPaused) return;
+				isPaused = true;
+				if (coalesceTimer !== null) {
+					clearTimeout(coalesceTimer);
+					coalesceTimer = null;
+					wantFull = true;
+				}
+				poller.stop();
+				return;
+			}
+			if (!isPaused) return;
+			isPaused = false;
+			wantFull = true;
+			if (!stopped && get(boot)?.has_case && !get(bootError)) {
+				void poller.refresh(true);
+			}
 		},
 		stop() {
 			stopped = true;

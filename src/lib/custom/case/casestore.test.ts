@@ -3,7 +3,7 @@
 import { get } from 'svelte/store';
 import { describe, expect, it, vi } from 'vitest';
 import { CaseApiError, type CaseApi } from './api';
-import { createCaseState } from './casestore';
+import { FULL_EVERY_MS, IDLE_WORK_EVERY_MS, createCaseState } from './casestore';
 
 function stubApi(handlers: {
 	get: (path: string) => Promise<unknown>;
@@ -164,5 +164,119 @@ describe('casestore § 4.1', () => {
 		expect(get(st.folderFilesState).error).toBeNull();
 		expect(get(st.folderFiles)).toBe(1);
 		st.stop();
+	});
+
+	it('в простое после FULL_EVERY_MS (30 с) опрос остаётся на /work и не дёргает полный обзор', async () => {
+		vi.useFakeTimers();
+		let overviewCalls = 0;
+		let workCalls = 0;
+		const idleWork = { busy: false, groups: {}, sweeps: 0 };
+		const api = stubApi({
+			get: async (p) => {
+				if (p.endsWith('/boot')) return BOOT;
+				if (p.endsWith('/folder-files')) return { files: [] };
+				if (p.endsWith('/work')) {
+					workCalls++;
+					return { work: idleWork, paused: null };
+				}
+				overviewCalls++;
+				return { overview: {}, uploads: [], work: idleWork };
+			}
+		});
+		const st = createCaseState(api, 'f1');
+		await st.start();
+		expect(overviewCalls).toBe(1);
+		expect(workCalls).toBe(0);
+
+		await vi.advanceTimersByTimeAsync(FULL_EVERY_MS + IDLE_WORK_EVERY_MS);
+		expect(overviewCalls).toBe(1);
+		expect(workCalls).toBe(4);
+		st.stop();
+		vi.useRealTimers();
+	});
+
+	it('setPaused(true) останавливает опрос, а setPaused(false) возобновляет с полным обзором', async () => {
+		vi.useFakeTimers();
+		let overviewCalls = 0;
+		let workCalls = 0;
+		const idleWork = { busy: false, groups: {}, sweeps: 0 };
+		const api = stubApi({
+			get: async (p) => {
+				if (p.endsWith('/boot')) return BOOT;
+				if (p.endsWith('/folder-files')) return { files: [] };
+				if (p.endsWith('/work')) {
+					workCalls++;
+					return { work: idleWork, paused: null };
+				}
+				overviewCalls++;
+				return { overview: {}, uploads: [], work: idleWork };
+			}
+		});
+		const st = createCaseState(api, 'f1', { coalesceMs: 10 });
+		await st.start();
+		expect(overviewCalls).toBe(1);
+
+		st.setPaused(true);
+		await st.api.request('PATCH', 'api/cases/f1/amounts/1', { hidden: true });
+		await vi.advanceTimersByTimeAsync(FULL_EVERY_MS);
+		expect(overviewCalls).toBe(1);
+		expect(workCalls).toBe(0);
+
+		st.setPaused(false);
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(overviewCalls).toBe(2);
+		expect(workCalls).toBe(0);
+
+		await vi.advanceTimersByTimeAsync(IDLE_WORK_EVERY_MS);
+		expect(workCalls).toBe(1);
+		st.stop();
+		vi.useRealTimers();
+	});
+
+	it('при ошибке полного обзора в простое wantFull сохраняется, а refresh на паузе не будит опрос', async () => {
+		vi.useFakeTimers();
+		let overviewCalls = 0;
+		let workCalls = 0;
+		let failOverview = false;
+		const idleWork = { busy: false, groups: {}, sweeps: 0 };
+		const api = stubApi({
+			get: async (p) => {
+				if (p.endsWith('/boot')) return BOOT;
+				if (p.endsWith('/folder-files')) return { files: [] };
+				if (p.endsWith('/work')) {
+					workCalls++;
+					return { work: idleWork, paused: null };
+				}
+				overviewCalls++;
+				if (failOverview) throw new CaseApiError(503, 'other', 'временно недоступно');
+				return { overview: {}, uploads: [], work: idleWork };
+			}
+		});
+		const st = createCaseState(api, 'f1', { coalesceMs: 10 });
+		await st.start();
+		expect(overviewCalls).toBe(1);
+
+		// На паузе прямой refresh() не будит опрос, но помечает wantFull на момент снятия паузы
+		st.setPaused(true);
+		await st.refresh();
+		expect(overviewCalls).toBe(1);
+		expect(workCalls).toBe(0);
+
+		// При снятии паузы первый полный обзор падает с 503 -> wantFull остаётся true, следующий тик снова пробует полный обзор
+		failOverview = true;
+		st.setPaused(false);
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(overviewCalls).toBe(2);
+		expect(get(st.stale)?.status).toBe(503);
+
+		failOverview = false;
+		await vi.advanceTimersByTimeAsync(FULL_EVERY_MS);
+		expect(overviewCalls).toBe(3);
+		expect(workCalls).toBe(0);
+		expect(get(st.stale)).toBeNull();
+		st.stop();
+		vi.useRealTimers();
 	});
 });

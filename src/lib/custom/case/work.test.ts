@@ -418,18 +418,18 @@ describe('страница дела: лёгкий опрос, пока идёт 
 		await vi.advanceTimersByTimeAsync(5000);
 		expect([only('/'), only('/work')]).toEqual([3, 3]);
 		expect(get(state.data)?.work?.busy).toBe(false);
-		// работы нет (Д-8): лёгкий запрос раз в 10 с, обзор целиком — не реже 30 с, как был
+		// работы нет (Д-8): лёгкий запрос раз в 10 с, обзор целиком в простое не переспрашивается
 		await vi.advanceTimersByTimeAsync(10000);
 		expect([only('/'), only('/work')]).toEqual([3, 4]);
 		await vi.advanceTimersByTimeAsync(10000);
 		expect([only('/'), only('/work')]).toEqual([3, 5]);
 		await vi.advanceTimersByTimeAsync(10000);
-		expect([only('/'), only('/work')]).toEqual([4, 5]);
+		expect([only('/'), only('/work')]).toEqual([3, 6]);
 		// работа началась в другой вкладке: лёгкий запрос в простое её видит не позже чем через 10 с — и тем же
 		// заходом обзор целиком (строка хода, часы в меню, сводка)
 		current = work({ inventory: 1 });
 		await vi.advanceTimersByTimeAsync(10000);
-		expect([only('/'), only('/work')]).toEqual([5, 6]);
+		expect([only('/'), only('/work')]).toEqual([4, 7]);
 		expect(get(state.data)?.work?.groups.inventory).toBe(1);
 		state.stop();
 		vi.useRealTimers();

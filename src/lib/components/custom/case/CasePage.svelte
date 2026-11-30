@@ -53,10 +53,13 @@
 		`/case/${encodeURIComponent(folderId)}${slug ? `/${slug}` : ''}`;
 	/** Заголовок вкладки — наружу (его ставит маршрут). */
 	export let title = '';
+	/** Пока открыт лист/переход поверх дела — опрос не крутится, состояние сохраняется. */
+	export let paused = false;
 
 	const api = createCaseApi($config?.custom_ui);
 	const state = createCaseState(api, folderId);
 	const { boot, bootError, data, folderFiles, folderFilesState, uploads } = state;
+	$: state?.setPaused(paused);
 	$: S = $caseStrings ?? {};
 
 	let menuOpen = false;
