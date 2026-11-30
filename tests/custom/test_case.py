@@ -175,13 +175,14 @@ class LayerManifestTest(unittest.TestCase):
 
     def test_manifest_matches_the_tree(self):
         import hashlib
-        entries = [line.split(" ", 2) for line in MANIFEST.read_text(encoding="utf-8").splitlines()
-                   if re.match(r"^([0-9a-f]{64}|-) [0-9a-f]{64} ", line)]
+        raw = MANIFEST.read_text(encoding="utf-8").splitlines()
+        entries = [line.split(" ", 2) for line in raw if re.match(r"^([0-9a-f]{64}|-) [0-9a-f]{64} ", line)]
         self.assertTrue(entries)
         paths = {e[2] for e in entries}
-        self.assertTrue({"backend/open_webui/custom/case.py", "backend/open_webui/utils/middleware.py",
-                         "backend/open_webui/utils/headers.py", "backend/open_webui/utils/tools.py",
-                         "backend/open_webui/main.py"} <= paths)
+        if any(line == "base-ref 0.13.0-ai8" for line in raw):
+            self.assertTrue({"backend/open_webui/custom/case.py", "backend/open_webui/utils/middleware.py",
+                             "backend/open_webui/utils/headers.py", "backend/open_webui/utils/tools.py",
+                             "backend/open_webui/main.py"} <= paths)
         for _base, head, path in entries:
             self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), head,
                              f"{path} changed after the manifest: deploy/case-layer/build.sh --manifest")

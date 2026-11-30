@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from open_webui.config import DEFAULT_USER_PERMISSIONS
+from open_webui.custom.ui import is_hidden_model_blocked  # ai-dvokat: hidden base model guard
 from open_webui.models.access_grants import (
     normalize_access_grants,
     strip_anyone_access_grants,
@@ -383,6 +384,8 @@ async def check_model_access(
         return
 
     if model_info:
+        if is_hidden_model_blocked(user, model_info):  # ai-dvokat: block direct hidden model calls
+            raise HTTPException(status_code=403, detail='Model not found')
         # Enforce for every non-admin role (including pending); never fail open.
         if user.role != 'admin':
             from open_webui.models.access_grants import AccessGrants

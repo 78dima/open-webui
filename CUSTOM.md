@@ -48,6 +48,7 @@ docker compose --env-file ~/ai-dvokat/.env -p legal-assistant \
 | `backend/open_webui/utils/middleware.py` | Дело и тома (0.13.0-ai9): проверенная папка чата в `metadata['folder_id']` после блока папки (`custom/case.py`, `verified_chat_folder_id`) и та же — в `request.state.metadata` (`share_with_request_state`: Pipe получает метаданные, слитые поверх копии хода); `<attached_knowledge>` не вставляется, если фильтр выключил `knowledge` (`metadata['builtin_tools_off']`) |
 | `backend/open_webui/utils/tools.py` | Дело и тома: `is_builtin_tool_enabled` в `get_builtin_tools` учитывает `metadata['builtin_tools_off']` (выключатель категорий на ход) |
 | `backend/open_webui/utils/headers.py` | Дело и тома: подстановка `{{FOLDER_ID}}` (проверенная папка из metadata) для заголовков сервера инструментов |
+| `backend/open_webui/utils/models.py`, `backend/open_webui/utils/access_control/__init__.py` | Запрет прямых вызовов скрытых базовых моделей (`is_hidden_model_blocked` в `custom/ui.py`) кроме `admin` и `TASK_MODEL_EXTERNAL`, сохраняя доступ через пресеты (`has_base_model_access`) |
 | `src/lib/stores/index.ts` | Тип поля custom_ui |
 | `src/routes/+layout.svelte` | Brand/Visibility, имя, locale overlay, favicon, PWA, уведомления; новый upstream CommentsHost сохранён |
 | `src/lib/components/chat/Placeholder.svelte` | Hello/Start/fallback icon и условие подсказок; сохранены новые chatFiles/params/onParamChange и breakpoint md:@2xl |

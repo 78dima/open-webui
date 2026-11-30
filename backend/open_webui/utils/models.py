@@ -18,6 +18,7 @@ from open_webui.models.models import Models
 from open_webui.models.users import UserModel
 from open_webui.routers import ollama, openai
 from open_webui.socket.utils import RedisDict
+from open_webui.custom.ui import is_hidden_model_blocked  # ai-dvokat: hidden base model guard
 from open_webui.utils.access_control import has_access, has_base_model_access
 from open_webui.utils.chat_variables import get_chat_variables_schema
 from open_webui.utils.json_codec import JSONCodec
@@ -497,6 +498,8 @@ async def get_all_models(request, refresh: bool = False, user: UserModel = None)
 
 async def check_model_access(user, model, model_info=None, db=None):
     if model.get('arena'):
+        if is_hidden_model_blocked(user, model):  # ai-dvokat: block direct hidden model calls
+            raise Exception('Model not found')
         meta = model.get('info', {}).get('meta', {})
         access_grants = meta.get('access_grants', [])
         if not (
@@ -524,6 +527,9 @@ async def check_model_access(user, model, model_info=None, db=None):
                 user.id,
                 model.get('id'),
             )
+            raise Exception('Model not found')
+
+        if is_hidden_model_blocked(user, model_info):  # ai-dvokat: block direct hidden model calls
             raise Exception('Model not found')
 
         # One group-membership fetch shared by the direct check and every
