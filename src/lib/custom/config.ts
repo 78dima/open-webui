@@ -13,8 +13,7 @@ export type CustomUI = {
 	case?: boolean;
 	hide?: Partial<Record<
 		'workspace_tools' | 'workspace_functions' | 'workspace_prompts' |
-		'settings_audio' | 'settings_images' | 'settings_code_interpreter' | 'settings_about' |
-		'temporary_chat' | 'arena' | 'models' | 'tool_details' | 'integrations' | 'tech_ui', boolean
+		'settings_about' | 'temporary_chat' | 'tool_details' | 'integrations' | 'tech_ui', boolean
 	>>;
 	legal_tools_base?: string;
 };
@@ -46,8 +45,7 @@ export function readCustomUI(value: unknown): CustomUI {
 	if (hide) {
 		result.hide = {};
 		for (const key of ['workspace_tools', 'workspace_functions', 'workspace_prompts',
-			'settings_audio', 'settings_images', 'settings_code_interpreter', 'settings_about',
-			'temporary_chat', 'arena', 'models', 'tool_details', 'integrations', 'tech_ui'] as const) {
+			'settings_about', 'temporary_chat', 'tool_details', 'integrations', 'tech_ui'] as const) {
 			if (typeof hide[key] === 'boolean') result.hide[key] = hide[key];
 		}
 	}

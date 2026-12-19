@@ -954,7 +954,6 @@
 
 	let showImageGenerationButton = false;
 	$: showImageGenerationButton =
-		!hideFor($config?.custom_ui, $_user?.role, 'settings_images') && // ai-dvokat: user-only control
 		selectedModelIds.length === imageGenerationCapableModels.length &&
 		$config?.features?.enable_image_generation &&
 		($_user.role === 'admin' || $_user?.permissions?.features?.image_generation);
@@ -967,7 +966,6 @@
 
 	let showCodeInterpreterButton = false;
 	$: showCodeInterpreterButton =
-		!hideFor($config?.custom_ui, $_user?.role, 'settings_code_interpreter') && // ai-dvokat: user-only control
 		!$selectedMachineId &&
 		selectedModelIds.length === codeInterpreterCapableModels.length &&
 		$config?.features?.enable_code_interpreter &&

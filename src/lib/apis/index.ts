@@ -1,6 +1,5 @@
 import { get } from 'svelte/store';
-import { brandConfig } from '$lib/custom/brand'; // ai-dvokat: public UI configuration
-import { config, selectedMachineId, selectedFolder, chatId } from '$lib/stores';
+import { selectedMachineId, selectedFolder, chatId } from '$lib/stores';
 import { WEBUI_BASE_URL } from '$lib/constants';
 import { machineIdOf } from '$lib/utils/machines';
 
@@ -1097,7 +1096,7 @@ export const getBackendConfig = async (token: string = '') => {
 		throw error;
 	}
 
-	return brandConfig(res); // ai-dvokat: disable upstream promotion in branded UI
+	return res;
 };
 
 export const getChangelog = async () => {

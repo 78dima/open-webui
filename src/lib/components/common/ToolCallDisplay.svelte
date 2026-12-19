@@ -21,7 +21,6 @@
 	import XMark from '../icons/XMark.svelte';
 	import Image from './Image.svelte';
 	import FullHeightIframe from './FullHeightIframe.svelte';
-	import MCPApp from '$lib/components/chat/Messages/MCPApp.svelte';
 	import DiffBlock from '$lib/components/chat/Messages/DiffBlock.svelte';
 	import {
 		agentViewName,

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { brandName, brandTranslations, brandLocale, brandConfig } from '../../src/lib/custom/brand';
+import { brandName, brandTranslations, brandLocale } from '../../src/lib/custom/brand';
 
 test('brand name and locale overrides preserve upstream defaults', () => {
  expect(brandName(undefined, 'Original (Open WebUI)')).toBe('Original (Open WebUI)');
@@ -37,12 +37,9 @@ test('brand metadata, icon, About and community links opt in and restore', async
  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href','/static/favicon.png');
 });
 
- test('all loaded locales use the configured brand and promotion stays disabled', () => {
+ test('all loaded locales use the configured brand', () => {
   brandTranslations({brand:{name:'Ai - dvokat'}});
   expect(brandLocale({one:'Open WebUI',two:'OpenWebUI',three:'Настройка Open WebUI'})).toEqual({one:'Ai - dvokat',two:'Ai - dvokat',three:'Настройка Ai - dvokat'});
-  const raw={name:'Original',custom_ui:{brand:{name:'Ai - dvokat',community:false}},features:{enable_community_sharing:true,enable_version_update_check:true}};
-  expect(brandConfig(raw)).toMatchObject({name:'Ai - dvokat',features:{enable_community_sharing:false,enable_version_update_check:false}});
-  expect(raw.name).toBe('Original');
   brandTranslations({});
   expect(brandLocale({one:'Open WebUI'})).toEqual({one:'Open WebUI'});
  });

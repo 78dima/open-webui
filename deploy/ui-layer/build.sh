@@ -37,8 +37,8 @@ if [ "${1:-}" = "--pack" ]; then
   exit 0
 fi
 if [ "${1:-}" = "--build" ]; then BUILD=1; shift; fi
-BASE_IMG=${1:-ghcr.io/78dima/open-webui-legal:0.13.0-ai9-rc}
-OUT=${2:-legal-assistant/open-webui-legal:0.13.0-ai9-caseg}
+BASE_IMG=${1:-ghcr.io/78dima/open-webui-legal:0.14.3-ai1-dev-local}
+OUT=${2:-ghcr.io/78dima/open-webui-legal:0.14.3-ai1-clean-local}
 docker image inspect "$BASE_IMG" >/dev/null 2>&1 || die "нет базового образа $BASE_IMG"
 in_img() { docker run --rm --entrypoint sh "$1" -c "$2"; }
 back='cd /app && { find backend -type f \( -name "*.py" -o -name "*.json" -o -name "*.txt" -o -name "*.sh" \) -not -path "*/data/*" -print0 | LC_ALL=C sort -z | xargs -0 sha256sum; sha256sum package.json CHANGELOG.md; }'
@@ -56,8 +56,8 @@ git merge-base --is-ancestor "$BASE_REV" HEAD || die "HEAD не потомок �
 n=0
 while IFS= read -r f; do
   case "$f" in
-    src/*|static/*) n=$((n + 1)) ;;
-    AGENTS.md|CLAUDE.md|CUSTOM.md|tests/custom/*|deploy/*) ;;
+    src/*|static/*|tailwind.config.js) n=$((n + 1)) ;;
+    AGENTS.md|CLAUDE.md|CUSTOM.md|tests/custom/*|deploy/*|.github/*) ;;
     backend/*) die "изменён $f: бэкенд слоем фронтенда не доставить (deploy/case-layer/build.sh)" ;;
     *) die "изменён $f: слоем фронтенда не доставить, нужна полная сборка образа" ;;
   esac
@@ -68,7 +68,7 @@ echo "слой фронтенда: $n файл(ов) исходников пос
 # 2) сборка фронтенда из HEAD
 if [ $BUILD = 1 ]; then
   log=$(mktemp)
-  node --max-old-space-size=6144 node_modules/vite/bin/vite.js build > "$log" 2>&1 || { tail -20 "$log"; die "сборка фронтенда не прошла"; }
+  node --max-old-space-size=8192 node_modules/vite/bin/vite.js build > "$log" 2>&1 || { tail -20 "$log"; die "сборка фронтенда не прошла"; }
   ! grep -q 'css-syntax-error' "$log" || die "в сборке битое правило CSS (css-syntax-error) — см. CUSTOM.md про Tailwind"
   rm -f "$log"
   printf '{"revision": "%s", "built": "%s", "base_revision": "%s", "base_backend": "%s"}\n' "$REV" \

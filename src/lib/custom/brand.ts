@@ -26,11 +26,3 @@ export function brandLocale(resource: Record<string, string>): Record<string, st
  return Object.fromEntries(Object.entries(resource).map(([key, value]) =>
   [key, typeof value === 'string' ? value.replace(/Open\s*WebUI/gi, activeBrandName!) : value]));
 }
-/** Client-only feature gating; backend behavior and technical identifiers remain untouched. */
-export function brandConfig<T extends {custom_ui?: unknown; name?: string; features?: Record<string, unknown>}>(cfg: T): T {
- const brand = readCustomUI(cfg?.custom_ui).brand;
- if (!brand?.name) return cfg;
- return {...cfg,name:brand.name,features:{...cfg.features,
-  enable_version_update_check:false,
-  ...(brand.community === false ? {enable_community_sharing:false} : {})}};
-}

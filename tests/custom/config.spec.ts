@@ -11,10 +11,10 @@ test('custom features require explicit booleans and ignore unknown properties', 
   expect(readCustomUI({
     hello: true, start: false, result_card: true,
     brand: { name: '  Юрист РФ  ', suffix: false, about: true, community: 'false' },
-    hide: { arena: true, temporary_chat: 'true', unknown: true }
+    hide: { tech_ui: true, arena: true, temporary_chat: 'true', unknown: true }
   })).toEqual({
     hello: true, start: false, result_card: true,
-    brand: { name: 'Юрист РФ', suffix: false, about: true }, hide: { arena: true }
+    brand: { name: 'Юрист РФ', suffix: false, about: true }, hide: { tech_ui: true }
   });
 });
 

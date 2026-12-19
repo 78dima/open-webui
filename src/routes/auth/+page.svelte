@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { brandAsset } from '$lib/custom/brand'; // ai-dvokat: opt-in logo
 	import {
 		getAccessToken,
 		setBrowserSession,
@@ -307,7 +306,7 @@
 									<img
 										id="logo"
 										crossorigin="anonymous"
-										src={brandAsset($config?.custom_ui, `${WEBUI_BASE_URL}/static/favicon.png`)}
+										src="{WEBUI_BASE_URL}/static/favicon.png"
 										class="size-24 rounded-full"
 										alt="{$WEBUI_NAME} logo"
 									/>
@@ -684,7 +683,7 @@
 						<img
 							id="logo"
 							crossorigin="anonymous"
-							src={brandAsset($config?.custom_ui, `${WEBUI_BASE_URL}/static/favicon.png`)}
+							src="{WEBUI_BASE_URL}/static/favicon.png"
 							class=" w-6 rounded-full"
 							alt=""
 						/>

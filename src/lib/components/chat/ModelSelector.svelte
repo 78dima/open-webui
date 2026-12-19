@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { modelVisible } from '$lib/custom/visibility'; // ai-dvokat: gated user presentation
 	import { getAccessToken } from '$lib/stores/session';
-	import { config, pinnedModels, settings, user } from '$lib/stores';
+	import { pinnedModels, settings, user } from '$lib/stores';
 	import { getContext } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import Selector from './ModelSelector/Selector.svelte';
@@ -88,7 +87,7 @@
 					bind:this={selector}
 					id="model"
 					placeholder={$i18n.t('Select a model')}
-					items={($models ?? []).filter((model) => modelVisible(model, $config?.custom_ui, $user?.role)).map((model) => ({
+					items={($models ?? []).map((model) => ({
 						value: model.id,
 						label: resolveLocalizedModelName(model, $i18n.language),
 						model: model

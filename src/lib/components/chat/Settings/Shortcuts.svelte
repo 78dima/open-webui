@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: gated user presentation
 	import { getAccessToken } from '$lib/stores/session';
-	import { config } from '$lib/stores';
 	import UserSettingRow from './UserSettingRow.svelte';
 	import UserSettingSection from './UserSettingSection.svelte';
 	import { getContext, onMount, tick } from 'svelte';
@@ -56,7 +54,7 @@
 			if (id === Shortcut.NEW_CANVAS && !$canUseCanvas) return false;
 			if (
 				id === Shortcut.NEW_TEMPORARY_CHAT &&
-				(!canUseTemporaryChats({ user: $user, config: null }) || hideFor($config?.custom_ui, $user?.role, 'temporary_chat'))
+				!canUseTemporaryChats({ user: $user, config: null })
 			) {
 				return false;
 			}

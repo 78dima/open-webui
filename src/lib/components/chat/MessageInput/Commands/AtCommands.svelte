@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { modelVisible } from '$lib/custom/visibility'; // ai-dvokat: user model list
 	import { getAccessToken } from '$lib/stores/session';
-	import { config } from '$lib/stores';
 	import { resolveMachineTarget, type MachineTarget } from '$lib/apis/machines';
 	import Fuse from 'fuse.js';
 	import { getContext, onDestroy, onMount, tick } from 'svelte';
@@ -51,7 +49,7 @@
 	let knowledgeResults: any[] = [];
 
 	$: modelItems = (($models ?? []) as any[])
-		.filter((model) => !model?.info?.meta?.hidden && modelVisible(model, $config?.custom_ui, $user?.role))
+		.filter((model) => !model?.info?.meta?.hidden)
 		.map((model) => ({
 			...model,
 			modelName: resolveLocalizedModelName(model, $i18n.language),

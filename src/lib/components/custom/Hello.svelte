@@ -4,7 +4,7 @@
 </script>
 
 {#if $config?.custom_ui?.hello === true}
-	<p data-testid="custom-hello" class="custom-hello text-custom-ink font-custom mb-4">
+	<p data-testid="custom-hello" class="custom-hello mb-4">
 		{ru.hello}
 	</p>
 {/if}
