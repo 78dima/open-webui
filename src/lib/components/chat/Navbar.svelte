@@ -35,6 +35,7 @@
 	import { isTemporaryChatId } from '$lib/utils/chatId';
 	import ChatParticipants from '$lib/components/common/ChatParticipants.svelte';
 	import TaskChip from '$lib/components/tasks/TaskChip.svelte';
+	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide technical tabs button for user role
 
 	const i18n: any = getContext('i18n');
 
@@ -228,7 +229,7 @@
 
 					{#if !tabbed}{@render renderChatActions()}{/if}
 
-					{#if history.currentId || $selectedMachineId || $user?.role === 'admin' || ($user?.role === 'user' && ($user.permissions?.chat?.side_chat ?? false))}
+					{#if (history.currentId || $selectedMachineId || $user?.role === 'admin' || ($user?.role === 'user' && ($user.permissions?.chat?.side_chat ?? false))) && !hideFor($config?.custom_ui, $user?.role, 'tech_ui')}
 						<Tooltip content={$i18n.t('Tabs')}>
 							<button
 								class="flex size-6 cursor-pointer items-center justify-center high-contrast:max-md:in-[nav]:size-9 rounded-lg text-base-500 transition-colors hover:text-base-700 dark:text-base-400 dark:hover:text-base-200"

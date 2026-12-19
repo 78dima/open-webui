@@ -12,6 +12,7 @@
 	import ExclamationCircle from '../icons/ExclamationCircle.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import XMark from '$lib/components/icons/XMark.svelte';
+	import CustomFileUnread from '$lib/components/custom/FileUnread.svelte'; // ai-dvokat: знак «не прочитан»
 
 	const i18n = getContext('i18n');
 	const appLayout = getContext<AppLayoutContext | undefined>('appLayout');
@@ -243,6 +244,7 @@
 					{#if size}
 						<span class="capitalize">{formatFileSize(size)}</span>
 					{/if}
+					<CustomFileUnread error={item?.error} /><!-- ai-dvokat: разбор файла не удался -->
 				</div>
 			</div>
 		{:else}
@@ -254,6 +256,7 @@
 				<div class="flex min-w-0 flex-1 items-center overflow-hidden">
 					<div class="flex min-w-0 flex-1 items-center justify-between dark:text-base-100">
 						<div class="min-w-0 flex-1 truncate pe-1 font-normal">{decodeString(name)}</div>
+						<CustomFileUnread error={item?.error} /><!-- ai-dvokat: разбор файла не удался -->
 						{#if failed}
 							<div class="max-w-[35%] shrink-0 truncate text-[0.6875rem] text-base-500">
 								{$i18n.t('Failed')}

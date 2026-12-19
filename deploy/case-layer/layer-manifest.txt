@@ -1,0 +1,6 @@
+# ai-dvokat: файлы слоя 0.14.3-ai1 (обновлено под v0.14.3)
+base-ref v0.14.3
+base-commit dd63cdd5ee1124ca10ac73bdea8fae7744dc5be5
+- 447dc4cee41ab8132e9874a83bcf2aa0993414a6a08c1449c42604230598f63a backend/open_webui/custom/ui.py
+d458cb223fdafb6b3790a073bfc2b2e2dd2c95f8d13981560d5fcb3d62ff1d4e 0b680efaa89344491f9735300173656af75c6b8869758275050c1f859ed3a1c5 backend/open_webui/utils/access_control/__init__.py
+a97f6fe9230d792201efe1a65a900bcef895c7f9725097672bbad7562aee6095 ff6633f89b754e1d3e9b1967ab86786f4b58ba31ded23e60804f68ac3c05f201 backend/open_webui/utils/models.py

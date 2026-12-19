@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
+	import { brandAsset } from '$lib/custom/brand'; // ai-dvokat: opt-in logo
+	import CustomCasesLink from '$lib/components/custom/CasesLink.svelte'; // ai-dvokat: «Дела» за выключателем custom_ui.case
 	import { toast } from 'svelte-sonner';
 	import equal from 'fast-deep-equal';
 	import Sortable from 'sortablejs';
@@ -1578,7 +1580,7 @@
 							Do not alter, remove, obscure, or replace it except as LICENSE permits:
 							https://docs.openwebui.com/license. -->
 								<img
-									src="{WEBUI_BASE_URL}/static/favicon.png"
+									src={brandAsset($config?.custom_ui, `${WEBUI_BASE_URL}/static/favicon.png`)}
 									class="sidebar-new-chat-icon size-5 rounded-full group-hover:hidden"
 									alt=""
 								/>
@@ -1638,6 +1640,7 @@
 									</button>
 								</Tooltip>
 							</div>
+							<CustomCasesLink variant="rail" /> <!-- ai-dvokat: «Дела» -->
 						{:else if meta && isMenuItemVisible(itemId)}
 							<div class="">
 								<Tooltip content={$i18n.t(meta.label)} placement="right">
@@ -1764,7 +1767,7 @@
 					https://docs.openwebui.com/license. -->
 						<img
 							crossorigin="anonymous"
-							src="{WEBUI_BASE_URL}/static/favicon.png"
+							src={brandAsset($config?.custom_ui, `${WEBUI_BASE_URL}/static/favicon.png`)}
 							class="sidebar-new-chat-icon size-5 rounded-full"
 							alt=""
 						/>
@@ -1934,6 +1937,7 @@
 								{/if}
 							{/each}
 						</div>
+						<CustomCasesLink /> <!-- ai-dvokat: «Дела» -->
 					</div>
 
 					<div class="flex flex-col space-y-1.5" use:sortableSections>

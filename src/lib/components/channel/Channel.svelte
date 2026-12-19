@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
+	import { WEBUI_NAME } from '$lib/stores'; // ai-dvokat: configured channel title
 	import { getPageContext } from '$lib/utils/page';
 	const { goto, url: pageUrl, tab: pageTab, active } = getPageContext();
 
@@ -562,10 +563,10 @@
 				} else {
 					return e.name;
 				}
-			}, '')) + ' / Open WebUI'}
+			}, '')) + ' / ' + $WEBUI_NAME}
 	/>
 {:else}
-	<PageTitle title={(channel?.name ?? 'Channel') + ' / Open WebUI'} />
+	<PageTitle title={(channel?.name ?? 'Channel') + ' / ' + $WEBUI_NAME} />
 {/if}
 
 {#if !channel || messages === null}

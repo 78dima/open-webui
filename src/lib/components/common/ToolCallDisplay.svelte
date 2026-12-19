@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Spinner from '$lib/components/common/Spinner.svelte';
 	import { getAccessToken } from '$lib/stores/session';
 	import { decode } from 'html-entities';
 	import { v4 as uuidv4 } from 'uuid';
@@ -20,6 +21,7 @@
 	import XMark from '../icons/XMark.svelte';
 	import Image from './Image.svelte';
 	import FullHeightIframe from './FullHeightIframe.svelte';
+	import MCPApp from '$lib/components/chat/Messages/MCPApp.svelte';
 	import DiffBlock from '$lib/components/chat/Messages/DiffBlock.svelte';
 	import {
 		agentViewName,
@@ -29,10 +31,11 @@
 	} from '$lib/components/chat/Messages/agentViews';
 	import { toolCallLabel } from '$lib/components/chat/Messages/builtinToolLabels';
 	import { isToolResultError } from '$lib/components/chat/Messages/structuredOutput';
-	import { machines, settings } from '$lib/stores';
+	import { config, machines, settings, user } from '$lib/stores';
 	import { resolveMachineTarget, type MachineProcessOutput } from '$lib/apis/machines';
 	import { readTerminalStream } from '$lib/apis/machines/socket';
 	import { getChatContext } from '$lib/components/chat/context';
+	import { plainToolStatus, toolPreparingLabel, toolState, toolStatusLabel } from '$lib/custom/toolStatus'; // ai-dvokat: plain status for legal users
 
 	export let id: string = '';
 	export let attributes: {
@@ -55,6 +58,8 @@
 	export let view: AgentView | null = null;
 	export let open = false;
 	export let grouped = false;
+	export let isLast = false; // ai-dvokat: одиночный вызов — последний, после него ещё нет текста ответа (Н-2)
+	export let messageDone = true; // ai-dvokat
 	export let allowEmbeds = false;
 	export let className = '';
 	export let resolvable = false;
@@ -265,6 +270,10 @@
 					)
 			: null;
 
+	// ai-dvokat: one Russian status line instead of names, arguments and results
+	$: plainLabel = plainToolStatus($config?.custom_ui, $user?.role) ? toolStatusLabel(attributes?.name, toolState({ rejected: isRejected, error: isError, done: isDone, input: needsInput, approval: needsApproval })) : '';
+	$: plainPreparing = !!plainLabel && !grouped && isLast && isDone && !isError && !isRejected && !messageDone;
+	$: shownLabel = plainPreparing ? toolPreparingLabel(attributes?.name) : plainLabel;
 	let parsedArgs: Record<string, unknown> | null = null;
 	$: if (open) parsedArgs = !view && args ? parseArguments(args) : null;
 	let parsedResult: unknown = null;
@@ -290,7 +299,7 @@
 		<!-- Embed Mode: Show iframes without collapsible behavior -->
 		<div class="py-1 w-full cursor-pointer">
 			<div class="w-full text-xs text-base-500">
-				{attributes.name}
+				{plainLabel || attributes.name}
 			</div>
 			{#each embeds as embed, idx}
 				<div class="my-2" id={`${componentId}-tool-call-embed-${idx}`}>
@@ -322,54 +331,38 @@
 			on:keydown={toggleOpenOnKeydown}
 		>
 			<div
-				class="w-full min-w-0 max-w-full font-normal flex items-center gap-1.5 {isActive
+				class="w-full min-w-0 max-w-full font-normal flex items-center gap-1.5 {isActive || plainPreparing
 					? 'shimmer'
 					: ''}"
 			>
-				{#if needsInput || needsApproval}
+				{#if plainLabel && (isActive || plainPreparing)}
+					<div data-ai-dvokat-preparing={plainPreparing ? '' : undefined}>
+						<Spinner className="size-4" />
+					</div>
+				{:else if needsInput || needsApproval}
 					<WrenchSolid className="size-3.5 shrink-0" />
 				{/if}
 
-				<!-- Label, with an edit's line counts right after it -->
 				<div class="flex-1 min-w-0 flex items-baseline gap-1.5">
 					<div class="min-w-0 line-clamp-1">
-						<!-- Short label (below md) -->
-						<span class="@md:hidden" title={displayLabel ? attributes.name : undefined}
-							>{displayLabel || toolName}</span
-						>
-						<!-- Full label (md and above) -->
-						<span
-							class="hidden @md:inline font-normal"
-							title={displayLabel ? attributes.name : undefined}
-						>
-							{#if isRejected}
-								{$i18n.t('Denied {{NAME}}', { NAME: toolName })}
-							{:else if displayLabel}
-								{displayLabel}
-							{:else if isDone}
-								{$i18n.t('View Result from {{NAME}}', { NAME: toolName })}
-							{:else if needsInput}
-								{$i18n.t('Input needed')}
-							{:else if needsApproval}
-								{$i18n.t('Allow {{NAME}}?', { NAME: toolName })}
-							{:else if isPreparing}
-								{$i18n.t('Preparing {{NAME}}...', { NAME: toolName })}
-							{:else}
-								{$i18n.t('Executing {{NAME}}...', { NAME: toolName })}
-							{/if}
+						<span class="@md:hidden" title={!plainLabel && displayLabel ? attributes.name : undefined}>{shownLabel || displayLabel || toolName}</span>
+						<span class="hidden @md:inline font-normal" title={!plainLabel && displayLabel ? attributes.name : undefined}>
+							{#if plainLabel}{shownLabel}
+							{:else if isRejected}{$i18n.t('Denied {{NAME}}', { NAME: toolName })}
+							{:else if displayLabel}{displayLabel}
+							{:else if isDone}{$i18n.t('View Result from {{NAME}}', { NAME: toolName })}
+							{:else if needsInput}{$i18n.t('Input needed')}
+							{:else if needsApproval}{$i18n.t('Allow {{NAME}}?', { NAME: toolName })}
+							{:else if isPreparing}{$i18n.t('Preparing {{NAME}}...', { NAME: toolName })}
+							{:else}{$i18n.t('Executing {{NAME}}...', { NAME: toolName })}{/if}
 						</span>
 					</div>
-					{#if editStats && !isRejected && (editStats.additions || editStats.deletions)}
+					{#if !plainLabel && editStats && !isRejected && (editStats.additions || editStats.deletions)}
 						<span class="shrink-0 flex gap-1 text-xs font-mono tabular-nums">
-							{#if editStats.additions}<span class="text-green-600 dark:text-green-400"
-									>+{editStats.additions}</span
-								>{/if}
-							{#if editStats.deletions}<span class="text-red-500 dark:text-red-400"
-									>−{editStats.deletions}</span
-								>{/if}
+							{#if editStats.additions}<span class="text-green-600 dark:text-green-400">+{editStats.additions}</span>{/if}
+							{#if editStats.deletions}<span class="text-red-500 dark:text-red-400">−{editStats.deletions}</span>{/if}
 						</span>
 					{/if}
-					<!-- Failed or denied -->
 					{#if !isActive && (isRejected || isError)}
 						<div class="shrink-0 self-center"><XMark className="size-4" /></div>
 					{/if}
@@ -394,15 +387,10 @@
 							{$i18n.t('Deny')}
 						</button>
 					</span>
-				{:else}
+				{:else if !plainLabel}<!-- ai-dvokat: no details to expand -->
 					{#if live}
 						<Tooltip content={$i18n.t('View session')} className="flex shrink-0">
-							<button
-								type="button"
-								aria-label={$i18n.t('View session')}
-								class="text-base-400 dark:text-base-500 hover:text-base-600 dark:hover:text-base-300 transition-colors duration-100"
-								on:click|stopPropagation={() => (showTerminal = true)}
-							>
+							<button type="button" aria-label={$i18n.t('View session')} class="text-base-400 dark:text-base-500 hover:text-base-600 dark:hover:text-base-300 transition-colors duration-100" on:click|stopPropagation={() => (showTerminal = true)}>
 								<Icon name="terminal" class="size-3.5" />
 							</button>
 						</Tooltip>
@@ -419,7 +407,7 @@
 			</div>
 		</div>
 
-		{#if open}
+		{#if open && !plainLabel}<!-- ai-dvokat: no arguments or results -->
 			<div transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}>
 				<div
 					class="border border-base-50 dark:border-base-850/30 rounded-2xl my-1.5 p-2.5 space-y-2"

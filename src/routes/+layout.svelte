@@ -20,6 +20,9 @@
 	import ConfirmIdentity from '$lib/components/auth/ConfirmIdentity.svelte';
 	import { confirmation } from '$lib/apis/auths/reauth';
 	import CommentsHost from '$lib/components/comments/CommentsHost.svelte';
+	import CustomVisibility from '$lib/components/custom/Visibility.svelte'; // ai-dvokat: gated user presentation
+	import CustomBrand from '$lib/components/custom/Brand.svelte'; // ai-dvokat: opt-in document identity
+	import { brandName, brandAsset, brandTranslations } from '$lib/custom/brand'; // ai-dvokat: brand helpers
 	import { io } from 'socket.io-client';
 	import { createPyodideWorker } from '$lib/pyodide/createPyodideWorker';
 	import { toast } from 'svelte-sonner';
@@ -555,7 +558,7 @@
 			if ($isLastActiveTab) {
 				if ($settings?.notificationEnabled ?? false) {
 					notify(
-						`${data.title} / Open WebUI`,
+						`${data.title} / ${brandName($config?.custom_ui)}`, // ai-dvokat: configured notification name
 						{
 							body: timeStr,
 							// LICENSE covers this Open WebUI notification identifier.
@@ -637,7 +640,7 @@
 					if ($isLastActiveTab) {
 						if ($settings?.notificationEnabled ?? false) {
 							notify(
-								`${displayTitle} / Open WebUI`,
+								`${displayTitle} / ${brandName($config?.custom_ui)}`, // ai-dvokat: configured notification name
 								{
 									body: contentPreview,
 									// LICENSE covers this Open WebUI notification identifier.
@@ -785,7 +788,7 @@
 						// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 						// https://docs.openwebui.com/license.
 						notify(
-							`${title} / Open WebUI`,
+							`${title} / ${brandName($config?.custom_ui)}`, // ai-dvokat: configured notification name
 							{
 								body: content,
 								icon: `${WEBUI_API_BASE_URL}/users/${data?.user?.id}/profile/image`
@@ -837,7 +840,7 @@
 			const url = resolveFetchUrl(input);
 			return (
 				url.origin === location.origin &&
-				/^\/(api|ollama|openai)\//.test(url.pathname) &&
+				/^\/(api|ollama|openai|legal-tools)\//.test(url.pathname) && // ai-dvokat: renew session for /legal-tools/*
 				!url.pathname.startsWith('/api/v1/auths/sessions/refresh') &&
 				!url.pathname.endsWith('/auths/signout')
 			);
@@ -1241,7 +1244,7 @@
 		// Initialize i18n even if we didn't get a backend config,
 		// so `/error` can show something that's not `undefined`.
 
-		await initI18n(backendConfig?.default_locale, backendConfig?.i18n ?? {});
+		await initI18n(backendConfig?.default_locale, brandTranslations(backendConfig?.custom_ui, backendConfig?.i18n ?? {})); // ai-dvokat: own locale overlay
 		if (!localStorage.locale) {
 			const languages = await getLanguages();
 			const browserLanguages = navigator.languages
@@ -1260,7 +1263,7 @@
 			// visual, textual, symbolic identifiers, metadata, and surrounding UI.
 			// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 			// https://docs.openwebui.com/license.
-			await WEBUI_NAME.set(backendConfig.name);
+			await WEBUI_NAME.set(brandName(backendConfig.custom_ui, backendConfig.name)); // ai-dvokat: opt-in name
 
 			if ($config) {
 				stopActivity = watchBrowserActivity($config.features?.browser_session_idle_timeout ?? -1);
@@ -1349,6 +1352,8 @@
 	});
 </script>
 
+<CustomVisibility /> <!-- ai-dvokat: role and feature scoped visibility -->
+<CustomBrand /> <!-- ai-dvokat: opt-in metadata -->
 <svelte:window on:click={unlockNotificationSound} on:keydown={unlockNotificationSound} />
 
 <svelte:head>
@@ -1357,7 +1362,7 @@
 	Do not alter, remove, obscure, or replace it except as LICENSE permits:
 	https://docs.openwebui.com/license. -->
 	<title>{$WEBUI_NAME}</title>
-	<link crossorigin="anonymous" rel="icon" href="{WEBUI_BASE_URL}/static/favicon.png" />
+	<link crossorigin="anonymous" rel="icon" href={brandAsset($config?.custom_ui, `${WEBUI_BASE_URL}/static/favicon.png`)} />
 
 	<meta name="apple-mobile-web-app-title" content={$WEBUI_NAME} />
 	<meta name="description" content={$WEBUI_NAME} />
@@ -1365,7 +1370,7 @@
 		rel="search"
 		type="application/opensearchdescription+xml"
 		title={$WEBUI_NAME}
-		href="/opensearch.xml"
+		href={$config?.custom_ui?.brand?.name ? '/custom/opensearch.xml' : '/opensearch.xml'}
 		crossorigin="use-credentials"
 	/>
 </svelte:head>

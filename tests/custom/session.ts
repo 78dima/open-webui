@@ -1,0 +1,11 @@
+export const getAccessToken = () => '';
+export const hasSession = () => true;
+export const sessionRevision = () => 0;
+export const expiresSoon = () => false;
+export const setBrowserSession = () => {};
+export const setNativeSession = () => {};
+export const clearAccessToken = () => {};
+export const notifySignIn = () => {};
+export const watchSession = () => () => {};
+export const watchBrowserActivity = () => () => {};
+export const renewBrowserSession = async () => null;

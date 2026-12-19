@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
+	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide technical fields for user role
 	import {
 		canEditParameters,
 		canEditSystemPrompt as allowSystemPrompt,
@@ -48,6 +49,7 @@
 
 	export let saveHandler: () => void | Promise<void>;
 	export let saveSettings: Function;
+	$: hideTechUi = hideFor($config?.custom_ui, $user?.role, 'tech_ui');
 
 	let profileImageUrl = $user?.profile_image_url ?? '';
 	let savedBannerUrl: string | null = null;
@@ -431,13 +433,14 @@
 				/>
 			</UserSettingField>
 
-			<UserSettingField
-				label={$i18n.t('settings.personal.account.bio.label')}
-				description={$i18n.t('settings.personal.account.bio.description')}
-			>
-				<Textarea
-					className={textareaClass}
-					minSize={60}
+			{#if !hideTechUi}
+				<UserSettingField
+					label={$i18n.t('settings.personal.account.bio.label')}
+					description={$i18n.t('settings.personal.account.bio.description')}
+				>
+					<Textarea
+						className={textareaClass}
+						minSize={60}
 					bind:value={bio}
 					ariaLabel={$i18n.t('settings.personal.account.bio.label')}
 					placeholder={$i18n.t('Share your background and interests')}
@@ -495,7 +498,8 @@
 					bind:value={dateOfBirth}
 					autocomplete="bday"
 				/>
-			</UserSettingField>
+				</UserSettingField>
+			{/if}
 
 			<ModelSettingsSection label={$i18n.t('Advanced')}>
 				<div class="flex flex-col">
@@ -529,15 +533,16 @@
 						</ModelSettingsSection>
 					{/if}
 
-					<ModelSettingsSection
-						label={$i18n.t('User Variables')}
-						summary={`${variableRows.length}`}
-					>
-						<div class="flex flex-col gap-1 py-1">
-							{#each variableRows as row, idx}
-								<div class={variableRowClass}>
-									<div class="min-w-0 truncate font-mono text-xs text-base-700 dark:text-base-300">
-										{row.key || $i18n.t('key_name')}
+					{#if !hideTechUi}
+						<ModelSettingsSection
+							label={$i18n.t('User Variables')}
+							summary={`${variableRows.length}`}
+						>
+							<div class="flex flex-col gap-1 py-1">
+								{#each variableRows as row, idx}
+									<div class={variableRowClass}>
+										<div class="min-w-0 truncate font-mono text-xs text-base-700 dark:text-base-300">
+											{row.key || $i18n.t('key_name')}
 									</div>
 									<div class="min-w-0 flex-1 truncate text-xs text-base-500 dark:text-base-400">
 										{row.value || $i18n.t('Empty')}
@@ -570,6 +575,7 @@
 							</button>
 						</div>
 					</ModelSettingsSection>
+					{/if}
 				</div>
 			</ModelSettingsSection>
 		</UserSettingSection>

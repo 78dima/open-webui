@@ -44,6 +44,8 @@ from starsessions import (
 from starsessions.stores.redis import RedisStore
 
 from open_webui.utils.machines import machine_id_of, normalize_machine_id
+from open_webui.config import CUSTOM_UI  # ai-dvokat: public UI configuration
+from open_webui.custom.case import FEATURES as CASE_FEATURES  # ai-dvokat: image features for bootstrap
 from open_webui.config import (
     BROWSER_SESSION_IDLE_SECONDS,
     BYPASS_ADMIN_ACCESS_CONTROL,
@@ -2496,6 +2498,8 @@ async def get_app_config(request: Request):
 
     return {
         **({'onboarding': True} if onboarding else {}),
+        'custom_ui': CUSTOM_UI,  # ai-dvokat: public feature flags
+        'custom_features': list(CASE_FEATURES),  # ai-dvokat: image features for bootstrap
         'status': True,
         'name': app.state.WEBUI_NAME,
         'version': VERSION,

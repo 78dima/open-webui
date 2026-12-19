@@ -594,6 +594,7 @@ type Document = {
 };
 
 type Config = {
+	custom_ui?: import('$lib/custom/config').CustomUI; // ai-dvokat: public flags
 	file?: {
 		max_size?: number | null;
 		max_count?: number | null;

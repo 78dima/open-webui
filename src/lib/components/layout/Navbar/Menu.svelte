@@ -21,6 +21,7 @@
 		visibleControls
 	} from '$lib/stores';
 	import type { FolderDetails } from '$lib/stores/folderStates';
+	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide technical menu items for user role
 
 	import { getChatById } from '$lib/apis/chats';
 
@@ -247,16 +248,18 @@
 						<div class="flex items-center">{$i18n.t('Download')}</div>
 					</button>
 
-					<button
-						draggable="false"
-						class="flex h-[1.6875rem] w-full items-center gap-2 rounded-xl px-2 text-[0.8125rem] cursor-pointer select-none hover:bg-base-50/40 dark:hover:bg-base-800/40"
-						on:click={() => {
-							dropdown.close();
-							downloadJSONExport();
-						}}
-					>
-						<div class="flex items-center line-clamp-1">{$i18n.t('Export chat (.json)')}</div>
-					</button>
+					{#if !hideFor($config?.custom_ui, $user?.role, 'tech_ui')}
+						<button
+							draggable="false"
+							class="flex h-[1.6875rem] w-full items-center gap-2 rounded-xl px-2 text-[0.8125rem] cursor-pointer select-none hover:bg-base-50/40 dark:hover:bg-base-800/40"
+							on:click={() => {
+								dropdown.close();
+								downloadJSONExport();
+							}}
+						>
+							<div class="flex items-center line-clamp-1">{$i18n.t('Export chat (.json)')}</div>
+						</button>
+					{/if}
 
 					<button
 						draggable="false"

@@ -21,3 +21,13 @@ backend/data/*
 
 .venv
 .git
+
+# ai-dvokat: isolated browser test dependencies and artifacts
+/tests/custom/node_modules
+/tests/custom/test-results
+
+# ai-dvokat: private acceptance screenshots never enter build contexts
+/private/
+
+# ai-dvokat: owner local panel audit is not part of the image
+/tests/custom/panel-audit/

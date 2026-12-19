@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: gated user presentation
+	import customRu from '$lib/custom/locales/ru-RU.json'; // ai-dvokat: текст о непрочитанном вложении
 	import { getAccessToken } from '$lib/stores/session';
 	import { resolveMachineTarget } from '$lib/apis/machines';
 	import type { MachineContext } from '$lib/types';
@@ -952,6 +954,7 @@
 
 	let showImageGenerationButton = false;
 	$: showImageGenerationButton =
+		!hideFor($config?.custom_ui, $_user?.role, 'settings_images') && // ai-dvokat: user-only control
 		selectedModelIds.length === imageGenerationCapableModels.length &&
 		$config?.features?.enable_image_generation &&
 		($_user.role === 'admin' || $_user?.permissions?.features?.image_generation);
@@ -964,6 +967,7 @@
 
 	let showCodeInterpreterButton = false;
 	$: showCodeInterpreterButton =
+		!hideFor($config?.custom_ui, $_user?.role, 'settings_code_interpreter') && // ai-dvokat: user-only control
 		!$selectedMachineId &&
 		selectedModelIds.length === codeInterpreterCapableModels.length &&
 		$config?.features?.enable_code_interpreter &&
@@ -1281,7 +1285,9 @@
 
 					if (uploadedFile.error) {
 						console.warn('File upload warning:', uploadedFile.error);
-						toast.warning(uploadedFile.error);
+						// ai-dvokat: ошибка разбора остаётся у вложения (знак «не прочитан», FileItem), сообщение понятной фразой
+						fileItem.error = `${uploadedFile.error}`;
+						toast.warning(customRu.file_unread.toast.replace('{name}', fileItem.name));
 					}
 
 					fileItem.status = uploadedFile.error ? 'error' : 'uploaded';
@@ -2758,7 +2764,7 @@
 
 										<!-- Retired menu label: keep its translation. {$i18n.t('Integrations')} -->
 										<svelte:fragment slot="integrations">
-											{#if showWebSearchButton || showImageGenerationButton || showVideoGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}
+											{#if !hideFor($config?.custom_ui, $_user?.role, 'integrations') && (showWebSearchButton || showImageGenerationButton || showVideoGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0))}
 												<IntegrationsMenu
 													divider={!showMachineMenuItem}
 													{selectedMachineId}

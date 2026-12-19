@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
+	import { hideSettingsTab } from '$lib/custom/visibility'; // ai-dvokat: gated user presentation
+	import CustomAbout from '$lib/components/custom/About.svelte'; // ai-dvokat: opt-in About
 	import { canUseNotificationTargets } from '$lib/utils/settings-access';
 	import { CONTROL_LABELS } from '$lib/utils/ui-visibility';
 	import english from '$lib/i18n/locales/en-US/translation.json';
@@ -611,6 +613,7 @@
 
 	const getAvailableSettings = (personalTabs: SettingsTab[], administratorTabs: SettingsTab[]) => {
 		const personalSettings = personalTabs.filter((tab) => {
+			if (hideSettingsTab(tab.id, $config?.custom_ui, $user?.role)) return false; // ai-dvokat: filter search and tabs together
 			if (tab.id === 'audio') {
 				return (
 					$user?.role === 'admin' ||
@@ -1290,9 +1293,13 @@
 					/>
 				{/await}
 			{:else if selectedTab === 'about'}
-				{#await import('./Settings/About.svelte') then { default: About }}
-					<About />
-				{/await}
+				{#if $config?.custom_ui?.brand?.about === true}
+					<CustomAbout />
+				{:else}
+					{#await import('./Settings/About.svelte') then { default: About }}
+						<About />
+					{/await}
+				{/if} <!-- ai-dvokat: retain upstream when disabled -->
 			{:else if selectedTab === 'admin:general'}
 				{#await import('$lib/components/admin/Settings/General.svelte') then { default: AdminGeneral }}
 					<AdminGeneral bind:dirty saveHandler={adminConfigSaveHandler} />

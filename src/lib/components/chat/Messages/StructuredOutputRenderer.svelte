@@ -14,6 +14,7 @@
 
 	import Markdown from './Markdown.svelte';
 	import ConsecutiveDetailsGroup from './Markdown/ConsecutiveDetailsGroup.svelte';
+	import { isStructuredToolItem, lastDetailGroupIndex } from '$lib/custom/toolStatus'; // ai-dvokat: общее правило последнего вызова
 	import ContextCompactionLabel from './ContextCompactionLabel.svelte';
 	import {
 		buildOutputDisplayItems,
@@ -88,6 +89,12 @@
 		($settings?.collapseIntermediateSteps
 			? foldOutputSteps(buildOutputDisplayItems(output))
 			: buildOutputDisplayItems(output));
+	// ai-dvokat: индекс последнего вызова (группы или одиночного, Ф-1, Н-2) без непустого текста ответа после него
+	$: lastDetailGroupIdx = lastDetailGroupIndex(
+		displayItems,
+		isStructuredToolItem,
+		(it) => it.type === 'message' && !it.text.trim()
+	);
 
 	// Ticks the "Working for" row while a folded reply streams.
 	let now = Date.now() / 1000;
@@ -114,7 +121,7 @@
 	} as any;
 </script>
 
-{#each displayItems as displayItem (displayItem.id)}
+{#each displayItems as displayItem, displayIdx (displayItem.id)}
 	{#if displayItem.type === 'message'}
 		{#if renderMarkdown}
 			<div
@@ -191,6 +198,7 @@
 			id={`${id}-${displayItem.id}`}
 			tokens={displayItem.tokens}
 			messageDone={done}
+			isLast={displayIdx === lastDetailGroupIdx}
 			{compactPreview}
 			{allowEmbeds}
 			resolvable={!!chatId && !!messageId && (save || allowToolApproval)}
@@ -323,6 +331,8 @@
 				attributes={detailToken.attributes}
 				view={detailToken.view ?? null}
 				resultContent={detailToken.text}
+				isLast={displayIdx === lastDetailGroupIdx}
+				messageDone={done}
 				{allowEmbeds}
 				resolvable={!!chatId && !!messageId && (save || allowToolApproval)}
 				resolving={resolvingCallId === detailToken.attributes?.id}

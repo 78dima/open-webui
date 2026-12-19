@@ -44,6 +44,7 @@
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
 	import Download from '$lib/components/icons/Download.svelte';
 	import ConsecutiveDetailsGroup from './ConsecutiveDetailsGroup.svelte';
+	import { isMarkdownToolItem, lastDetailGroupIndex } from '$lib/custom/toolStatus'; // ai-dvokat: общее правило последнего вызова
 
 	import HtmlToken from './HTMLToken.svelte';
 	import Clipboard from '$lib/components/icons/Clipboard.svelte';
@@ -166,6 +167,13 @@
 	} text-base-400 dark:text-base-500 hover:text-base-500 dark:hover:text-base-400 transition`;
 
 	$: displayTokens = getDisplayTokens(tokens);
+	// ai-dvokat: индекс последнего вызова (группы или одиночного), после которого ещё нет текста ответа (для
+	// «Выполнено, готовлю ответ»)
+	$: lastDetailGroupIdx = lastDetailGroupIndex(
+		displayTokens,
+		isMarkdownToolItem,
+		(t) => t?.type === 'space'
+	);
 	$: renderHtml = tokens.some((token) => token.type === 'html') ? markdown?.renderHtml : undefined;
 	$: singlePlainBlock =
 		displayTokens.length === 1 &&
@@ -494,6 +502,7 @@
 			id={`${id}-${tokenIdx}-detail-group`}
 			tokens={token.items}
 			messageDone={done}
+			isLast={top && tokenIdx === lastDetailGroupIdx}
 			{compactPreview}
 			{allowEmbeds}
 			resolvable={!!chatId && !!messageId && save}
@@ -572,6 +581,8 @@
 				id={`${id}-${tokenIdx}-tc`}
 				attributes={token.attributes}
 				resultContent={getDetailTextContent(token)}
+				isLast={top && tokenIdx === lastDetailGroupIdx}
+				messageDone={done}
 				{allowEmbeds}
 				resolvable={!!chatId && !!messageId && save}
 				resolving={resolvingCallId === token.attributes?.id}

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { brandAsset } from '$lib/custom/brand'; // ai-dvokat: opt-in fallback icon
+	import CustomStart from '$lib/components/custom/Start.svelte'; // ai-dvokat: opt-in actions
+	import CustomHello from '$lib/components/custom/Hello.svelte'; // ai-dvokat: gated example
 	import type { MachineContext } from '$lib/types';
 	import type { FolderSection } from '$lib/utils/folders';
 	import type { Writable } from 'svelte/store';
@@ -229,6 +232,8 @@
 {/snippet}
 
 {#snippet greetingTile()}
+	<CustomHello /> <!-- ai-dvokat: gated example -->
+	<CustomStart disabled={folderReadOnly} onChoose={(id, text) => { selectedModels = [id]; selectedModelIdx = 0; atSelectedModel = undefined; onModelSelect(selectedModels); prompt = text; messageInput?.setTextHandler(text); }} /> <!-- ai-dvokat: draft only, never submit -->
 	<div class="py-2 text-center text-3xl text-base-800 dark:text-base-100">
 		<div class="w-full flex flex-col justify-center items-center">
 			{#if showGreeting}
@@ -265,8 +270,9 @@
 												// LICENSE covers this Open WebUI fallback logo.
 												// Do not alter, remove, obscure, or replace it except as LICENSE permits:
 												// https://docs.openwebui.com/license.
-												if (!e.currentTarget.src.endsWith('/favicon.png'))
-													e.currentTarget.src = '/favicon.png';
+												const fallback = brandAsset($config?.custom_ui, '/favicon.png'); // ai-dvokat: configured fallback
+												if (!e.currentTarget.src.endsWith(fallback))
+													e.currentTarget.src = fallback;
 											}}
 										/>
 									</button>
@@ -381,12 +387,14 @@
 			{#if folderCount}
 				<div class="mb-2 px-1">{@render folders()}</div>
 			{/if}
-			<Suggestions
-				fill
-				suggestionPrompts={selectedSuggestionPrompts}
-				inputValue={prompt}
-				{onSelect}
-			/>
+			{#if $config?.custom_ui?.start !== true || (atSelectedModel?.id ?? selectedModels[0]) === 'jurist-rf'} <!-- ai-dvokat: consultation suggestions -->
+				<Suggestions
+					fill
+					suggestionPrompts={selectedSuggestionPrompts}
+					inputValue={prompt}
+					{onSelect}
+				/>
+			{/if}
 		</div>
 	{/if}
 {/snippet}

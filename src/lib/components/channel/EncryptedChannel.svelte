@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { WEBUI_NAME } from '$lib/stores'; // ai-dvokat: configured channel title
 	import { getPageContext } from '$lib/utils/page';
 	const { goto, tab: pageTab } = getPageContext();
 
@@ -114,7 +115,7 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 </script>
 
-<PageTitle title={$i18n.t('Encrypted chat') + ' \u00b7 Open WebUI'} />
+<PageTitle title={$i18n.t('Encrypted chat') + ' \u00b7 ' + $WEBUI_NAME} />
 <div
 	class="h-full max-h-full w-full min-w-0 flex flex-col {$showSidebar && !pageTab
 		? 'md:max-w-[calc(100%-var(--sidebar-width))]'

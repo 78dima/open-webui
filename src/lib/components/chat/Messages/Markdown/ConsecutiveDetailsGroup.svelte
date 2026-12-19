@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Spinner from '$lib/components/common/Spinner.svelte';
 	import { decode } from 'html-entities';
 	import { getContext } from 'svelte';
 	import type { Writable } from 'svelte/store';
@@ -16,7 +17,9 @@
 	import { toolCallLabel } from '$lib/components/chat/Messages/builtinToolLabels';
 	import { isToolResultError } from '$lib/components/chat/Messages/structuredOutput';
 
-	import { settings } from '$lib/stores';
+	import { settings, config, user } from '$lib/stores';
+	import { plainToolStatus, toolGroupText, toolStatusLabel } from '$lib/custom/toolStatus'; // ai-dvokat: plain status for legal users
+	import ru from '$lib/custom/locales/ru-RU.json';
 
 	const i18n = getContext<Writable<i18nType>>('i18n');
 
@@ -43,6 +46,7 @@
 	}> = [];
 
 	export let messageDone = true;
+	export let isLast = true; // ai-dvokat: признак «готовлю ответ» — только у последней группы вызовов
 	export let allowEmbeds = false;
 	export let compactPreview = false;
 	export let resolvable = false;
@@ -259,6 +263,11 @@
 	})();
 
 	$: prefixText = hasActiveDetails ? $i18n.t('Exploring') : $i18n.t('Explored');
+	// ai-dvokat: Russian summary without tool names
+	$: plain = plainToolStatus($config?.custom_ui, $user?.role);
+	$: plainReasoningOnly = plain && toolCallCount === 0 && codeInterpreterCount === 0 && reasoningCount > 0;
+	$: plainPreparing = plain && isLast && toolCallCount > 0 && !hasActiveDetails && !hasError && !hasRejected && !messageDone;
+	$: plainGroup = plain && toolCallCount > 0 ? toolGroupText(tokens.filter((t) => t?.attributes?.type === 'tool_calls').map((t) => t?.attributes?.name), hasActiveDetails, hasError || hasRejected, plainPreparing) : null;
 	$: toolLabels = tokens
 		.filter((token) => token.attributes?.type === 'tool_calls')
 		.map((token) =>
@@ -289,59 +298,61 @@
 			: '';
 </script>
 
+{#if !(plainReasoningOnly && !hasActiveDetails)}
 <div {id} class="w-full min-w-0">
 	<div class="flex w-full min-w-0 items-center gap-2">
 		<div
-			role="button"
-			tabindex="0"
+			role={plainReasoningOnly ? undefined : 'button'}
+			tabindex={plainReasoningOnly ? undefined : 0}
 			class="flex-1 min-w-0 py-0.5 text-start {compactPreview
 				? 'text-xs'
-				: 'text-[0.90625rem]'} text-base-400 dark:text-base-500 hover:text-base-500 dark:hover:text-base-400 transition cursor-pointer"
-			aria-expanded={open}
+				: 'text-[0.90625rem]'} text-base-500 hover:text-base-700 dark:text-base-400 dark:hover:text-base-300 transition {plainReasoningOnly ? 'cursor-default' : 'cursor-pointer'}"
+			aria-label={plainReasoningOnly ? undefined : $i18n.t('Toggle details')}
+			aria-expanded={plainReasoningOnly ? undefined : open}
 			on:click={() => {
-				open = !open;
+				if (!plainReasoningOnly) open = !open;
 			}}
 			on:keydown={(event) => {
 				if (event.target !== event.currentTarget) return;
-				if (event.key === 'Enter' || event.key === ' ') {
+				if (!plainReasoningOnly && (event.key === 'Enter' || event.key === ' ')) {
 					event.preventDefault();
 					open = !open;
 				}
 			}}
 		>
 			<div class="flex items-center gap-1.5 min-w-0">
-				{#if !hasActiveDetails && toolCallCount === 0}
+				{#if plain && (hasActiveDetails || plainPreparing)}
+					<div data-ai-dvokat-preparing={plainPreparing ? '' : undefined}>
+						<Spinner className="size-4" />
+					</div>
+				{:else if !hasActiveDetails && toolCallCount === 0}
 					<Sparkles className="size-3.5 shrink-0" />
 				{/if}
 
 				<!-- Summary text -->
 				<div class="flex-1 min-w-0 flex items-center gap-1.5">
 					<div class="min-w-0 line-clamp-1">
-						{#if groupLabel}
+						{#if plainReasoningOnly}
+							<span class="text-base-600 dark:text-base-300 shimmer">{ru.tool_status.reasoning_active}</span>
+						{:else if plainGroup}
+							<span class="text-base-600 dark:text-base-300 {hasActiveDetails || plainPreparing ? 'shimmer' : ''}">{plainGroup.prefix}</span>
+							{#if plainGroup.detail}
+								<span class="text-base-400 dark:text-base-500">{plainGroup.detail}</span>
+							{/if}
+						{:else if groupLabel}
 							<div class="grid">
 								{#key toolCallCount}
-									<div
-										class="col-start-1 row-start-1 line-clamp-1"
-										in:fly={{ y: '100%', duration: 300, easing: quintOut }}
-										out:fly={{ y: '-100%', duration: 300, easing: quintOut }}
-									>
-										<span
-											class="text-base-400 dark:text-base-500 {hasActiveDetails ? 'shimmer' : ''}"
-											title={`${prefixText} ${summaryText}`}>{groupLabel}</span
-										>
+									<div class="col-start-1 row-start-1 line-clamp-1" in:fly={{ y: '100%', duration: 300, easing: quintOut }} out:fly={{ y: '-100%', duration: 300, easing: quintOut }}>
+										<span class="text-base-400 dark:text-base-500 {hasActiveDetails ? 'shimmer' : ''}" title={`${prefixText} ${summaryText}`}>{groupLabel}</span>
 									</div>
 								{/key}
 							</div>
 						{:else if actionText}
 							<span class="text-base-500 {hasActiveDetails ? 'shimmer' : ''}">{actionText}</span>
-							{#if summaryText}
-								<span class="text-base-400 dark:text-base-500">{summaryText}</span>
-							{/if}
+							{#if summaryText}<span class="text-base-400 dark:text-base-500">{summaryText}</span>{/if}
 						{:else}
 							<span class="text-base-500 {hasActiveDetails ? 'shimmer' : ''}">{prefixText}</span>
-							{#if summaryText}
-								<span class="text-base-400 dark:text-base-500">{summaryText}</span>
-							{/if}
+							{#if summaryText}<span class="text-base-400 dark:text-base-500">{summaryText}</span>{/if}
 						{/if}
 					</div>
 
@@ -371,7 +382,7 @@
 							{$i18n.t('Deny')}
 						</button>
 					</span>
-				{:else}
+				{:else if !plainReasoningOnly}
 					<!-- Chevron -->
 					<div class="flex shrink-0 self-center text-base-400 dark:text-base-500">
 						{#if open}
@@ -391,7 +402,7 @@
 				{@const pendingCallId = token?.attributes?.id ?? ''}
 				<div class="flex items-center gap-2 py-1 px-1">
 					<span class="text-xs text-base-500 dark:text-base-400 flex-1 min-w-0 line-clamp-1">
-						{token?.attributes?.name ?? $i18n.t('tool')}
+						{plain ? toolStatusLabel(token?.attributes?.name, 'approval') : (token?.attributes?.name ?? $i18n.t('tool'))}
 					</span>
 					{#if token?.attributes?.name !== 'ask_user'}
 						<span class="flex gap-1 shrink-0">
@@ -418,7 +429,7 @@
 		</div>
 	{/if}
 
-	{#if open}
+	{#if open && !plainReasoningOnly}
 		<div transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}>
 			<div class="mb-1">
 				<slot name="content" />
@@ -447,3 +458,4 @@
 		{/each}
 	{/if}
 </div>
+{/if}

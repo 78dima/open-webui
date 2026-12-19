@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
+	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: gated user presentation
 	import {
 		canRegenerateResponses,
 		canUseCalls,
@@ -1095,7 +1096,7 @@
 			</div>
 		{/if}
 
-		{#if canUseTemporaryChats({ user: $user, config: $config })}
+		{#if !hideFor($config?.custom_ui, $user?.role, 'temporary_chat') && canUseTemporaryChats({ user: $user, config: $config })}
 			<div>
 				<div class={settingRowClass}>
 					<label
@@ -2126,7 +2127,7 @@
 		</InterfaceSettingsSection>
 	{/if}
 
-	{#if canUseCalls({ user: $user, config: $config })}
+	{#if !hideFor($config?.custom_ui, $user?.role, 'settings_audio') && canUseCalls({ user: $user, config: $config })}
 		<InterfaceSettingsSection
 			title={$i18n.t('settings.personal.interface.sections.voice.title')}
 			headingClass={sectionHeadingClass}

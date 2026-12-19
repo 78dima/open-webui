@@ -1,4 +1,5 @@
 import i18next from 'i18next';
+import { brandLocale } from '$lib/custom/brand'; // ai-dvokat: localized product identity
 import resourcesToBackend from 'i18next-resources-to-backend';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import type { i18n as i18nType } from 'i18next';
@@ -25,12 +26,12 @@ const loadResource = async (language: string) => {
 		loadBundledResource(language),
 		language === 'en-US' ? undefined : loadBundledResource('en-US')
 	]);
-	return assembleSettingsTranslations(
+	return brandLocale(assembleSettingsTranslations(
 		resource,
 		english ?? resource,
 		overrides[language],
 		overrides['en-US']
-	);
+	)); // ai-dvokat: preserve upstream dictionaries
 };
 
 export const updateI18n = async (value: I18nOverrides = {}) => {
