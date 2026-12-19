@@ -1,0 +1,624 @@
+/* ai-dvokat: Variant 1 (Strizh Legal card style) for SettingsModal, scoped strictly. */
+
+@layer theme {
+	[data-custom-settings] select {
+		background-color: #ffffff !important;
+		background-image: none !important;
+	}
+	html.dark [data-custom-settings] select {
+		background-color: #181a22 !important;
+		background-image: none !important;
+	}
+}
+
+.custom-settings-modal {
+	--cs-bg: #ffffff;
+	--cs-rail-bg: #f7f8fa;
+	--cs-card-bg: #ffffff;
+	--cs-card-border: #e6e8ee;
+	--cs-divider: #eef0f4;
+	--cs-text: #14151a;
+	--cs-text-muted: #5c6475;
+	--cs-text-subtle: #667085;
+	--cs-hover-bg: #eef0f4;
+	--cs-active-bg: #eaecf0;
+	--cs-accent-bg: #181920;
+	--cs-accent-bg-hover: #2a2c38;
+	--cs-accent-fg: #ffffff;
+	--cs-input-bg: #ffffff;
+	--cs-input-border: #d8dce6;
+	--cs-input-focus: #6b7280;
+	--cs-danger-bg: #fff9f9;
+	--cs-danger-border: #f3c3c6;
+	--cs-danger-text: #b42318;
+	--cs-danger-btn-bg: #fee4e2;
+	--cs-danger-btn-hover: #fecdca;
+	--cs-danger-btn-border: #fda29b;
+	--cs-soft-btn-bg: #f0f2f5;
+	--cs-soft-btn-hover: #e4e7ec;
+	--cs-kbd-bg: #f3f4f6;
+	--cs-kbd-border: #e2e5ec;
+	--cs-switch-off: #d5d9e2;
+
+	background-color: var(--cs-bg);
+	color: var(--cs-text);
+	border: 1px solid var(--cs-card-border);
+	box-shadow:
+		0 24px 60px -12px rgba(16, 24, 40, 0.18),
+		0 4px 16px -2px rgba(16, 24, 40, 0.06);
+	transition: width 160ms ease, height 160ms ease;
+}
+
+html.dark .custom-settings-modal {
+	--cs-bg: #1b1c24;
+	--cs-rail-bg: #16171e;
+	--cs-card-bg: #20222c;
+	--cs-card-border: #2e3140;
+	--cs-divider: #292c3a;
+	--cs-text: #f4f5f8;
+	--cs-text-muted: #a6adc0;
+	--cs-text-subtle: #8e95a8;
+	--cs-hover-bg: #222530;
+	--cs-active-bg: #282b39;
+	--cs-accent-bg: #f3f4f8;
+	--cs-accent-bg-hover: #ffffff;
+	--cs-accent-fg: #14151a;
+	--cs-input-bg: #181a22;
+	--cs-input-border: #34384a;
+	--cs-input-focus: #8e95a8;
+	--cs-danger-bg: #2a1a1e;
+	--cs-danger-border: #5a2a32;
+	--cs-danger-text: #fca5a5;
+	--cs-danger-btn-bg: #3b1d24;
+	--cs-danger-btn-hover: #4c232c;
+	--cs-danger-btn-border: #6e303b;
+	--cs-soft-btn-bg: #282b38;
+	--cs-soft-btn-hover: #323646;
+	--cs-kbd-bg: #272a36;
+	--cs-kbd-border: #363a4b;
+	--cs-switch-off: #3a3f52;
+
+	box-shadow:
+		0 28px 70px -12px rgba(0, 0, 0, 0.65),
+		0 6px 20px -4px rgba(0, 0, 0, 0.45);
+}
+
+.custom-settings-modal--user {
+	width: min(52.5rem, calc(100vw - 2rem));
+	height: min(38.5rem, calc(100dvh - 2.5rem));
+	border-radius: 1.25rem;
+	margin: auto;
+}
+
+.custom-settings-modal--admin {
+	width: min(71.25rem, calc(100vw - 2rem));
+	height: min(46.25rem, calc(100dvh - 2.5rem));
+	border-radius: 1.25rem;
+	margin: auto;
+}
+
+.custom-settings-modal--mobile {
+	width: 100%;
+	max-width: 100%;
+	height: min(92dvh, 48rem);
+	margin: auto 0 0 0;
+	border-radius: 1.25rem 1.25rem 0 0;
+	border-bottom-width: 0;
+}
+
+.custom-settings-shell {
+	height: 100%;
+	background-color: var(--cs-bg);
+}
+
+/* Hide upstream sidebar resize separator inside fixed-width Strizh modal. */
+[data-custom-settings] [role="separator"] {
+	display: none;
+}
+
+/* Left navigation rail. */
+[data-custom-settings] .custom-settings-nav {
+	background-color: var(--cs-rail-bg);
+	border-color: var(--cs-divider);
+}
+
+@media (min-width: 768px) {
+	[data-custom-settings] .custom-settings-nav {
+		width: 14.75rem;
+		border-inline-end: 1px solid var(--cs-divider);
+		border-bottom: 0;
+		padding-top: 0.75rem;
+	}
+	.custom-settings-modal--admin [data-custom-settings] .custom-settings-nav {
+		width: 15.25rem;
+		padding-top: 0;
+	}
+}
+
+[data-custom-settings] .custom-settings-search {
+	background-color: var(--cs-input-bg);
+	border-color: var(--cs-input-border);
+	height: 2.125rem;
+	border-radius: 0.625rem;
+}
+[data-custom-settings] .custom-settings-search input {
+	font-size: 0.8125rem;
+	color: var(--cs-text);
+}
+
+[data-custom-settings] #settings-tabs-container .tabs {
+	padding: 0.5rem 0.75rem;
+	gap: 0.1875rem;
+}
+
+[data-custom-settings] #settings-tabs-container [role="tab"] {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	width: 100%;
+	height: 2.5rem;
+	padding: 0 0.75rem;
+	border-radius: 0.625rem;
+	font-size: 0.875rem;
+	font-weight: 450;
+	color: var(--cs-text-muted);
+	background-color: transparent;
+	transition: background-color 120ms ease, color 120ms ease;
+}
+
+[data-custom-settings] #settings-tabs-container [role="tab"] svg {
+	width: 1.125rem;
+	height: 1.125rem;
+	flex-shrink: 0;
+	opacity: 0.85;
+}
+
+[data-custom-settings] #settings-tabs-container [role="tab"]:hover {
+	background-color: var(--cs-hover-bg);
+	color: var(--cs-text);
+}
+
+[data-custom-settings] #settings-tabs-container [role="tab"][aria-selected="true"] {
+	background-color: var(--cs-active-bg);
+	color: var(--cs-text);
+	font-weight: 600;
+}
+
+[data-custom-settings] #settings-tabs-container [role="tab"][aria-selected="true"] svg {
+	opacity: 1;
+}
+
+/* Compact menu rhythm in wide admin mode so all 30+ sections remain scannable. */
+.custom-settings-modal--admin [data-custom-settings] #settings-tabs-container [role="tab"] {
+	height: 2.125rem;
+	padding: 0 0.625rem;
+	gap: 0.5rem;
+	font-size: 0.8125rem;
+	border-radius: 0.5rem;
+}
+.custom-settings-modal--admin [data-custom-settings] #settings-tabs-container [role="tab"] svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+/* Disable light/dark edge fade mismatch against custom rail color. */
+[data-custom-settings] .sidebar-bg-gradient-to-b,
+[data-custom-settings] .sidebar-bg-gradient-to-t {
+	display: none;
+}
+
+/* Theme toggle pinned at bottom of rail. */
+[data-custom-settings] .custom-settings-theme-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	flex-shrink: 0;
+	padding: 0.875rem 1rem 1rem;
+	border-top: 1px solid var(--cs-divider);
+	font-size: 0.84375rem;
+	font-weight: 500;
+	color: var(--cs-text);
+}
+[data-custom-settings] .custom-settings-theme-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.625rem;
+	min-width: 0;
+}
+[data-custom-settings] .custom-settings-theme-icon {
+	width: 1.0625rem;
+	height: 1.0625rem;
+	color: var(--cs-text-muted);
+	flex-shrink: 0;
+}
+
+/* Mobile two-step sheet header and list chevrons. */
+[data-custom-settings] .custom-settings-mobile-grabber {
+	width: 2.25rem;
+	height: 0.25rem;
+	margin: 0.5rem auto 0.25rem;
+	border-radius: 9999px;
+	background-color: var(--cs-input-border);
+	flex-shrink: 0;
+}
+[data-custom-settings] .custom-settings-mobile-nav-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.625rem 1rem 0.75rem;
+	border-bottom: 1px solid var(--cs-divider);
+}
+[data-custom-settings][data-mobile-step="list"] #settings-tabs-container .tabs {
+	padding: 0.5rem 0.75rem 1rem;
+	gap: 0.125rem;
+}
+[data-custom-settings][data-mobile-step="list"] #settings-tabs-container [role="tab"] {
+	height: 3rem;
+	padding: 0 0.875rem;
+	font-size: 0.9375rem;
+	border-radius: 0.75rem;
+}
+[data-custom-settings][data-mobile-step="list"] #settings-tabs-container [role="tab"]::after {
+	content: "";
+	margin-inline-start: auto;
+	width: 0.4375rem;
+	height: 0.4375rem;
+	border-top: 1.75px solid var(--cs-text-subtle);
+	border-inline-end: 1.75px solid var(--cs-text-subtle);
+	transform: rotate(45deg);
+	opacity: 0.75;
+}
+[data-custom-settings][data-mobile-step="list"] #settings-tabs-container [role="tab"][aria-selected="true"] {
+	background-color: transparent;
+	font-weight: 500;
+}
+
+/* Right content header and close button. */
+[data-custom-settings] .custom-settings-main {
+	background-color: var(--cs-bg);
+}
+[data-custom-settings] .custom-settings-header {
+	padding: 1.25rem 1.75rem 0.875rem;
+}
+[data-custom-settings] .custom-settings-title {
+	margin: 0;
+	font-size: 1.25rem;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.015em;
+	color: var(--cs-text);
+}
+[data-custom-settings] .custom-settings-close-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	flex-shrink: 0;
+	border-radius: 9999px;
+	background-color: var(--cs-soft-btn-bg);
+	color: var(--cs-text-muted);
+	transition: background-color 120ms ease, color 120ms ease;
+}
+[data-custom-settings] .custom-settings-close-btn:hover {
+	background-color: var(--cs-soft-btn-hover);
+	color: var(--cs-text);
+}
+[data-custom-settings] .custom-settings-back-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.375rem 0.5rem 0.375rem 0.125rem;
+	border-radius: 0.5rem;
+	font-size: 0.875rem;
+	font-weight: 500;
+	color: var(--cs-text-muted);
+	flex-shrink: 0;
+}
+[data-custom-settings] .custom-settings-back-btn:hover {
+	color: var(--cs-text);
+}
+
+@media (max-width: 767px) {
+	[data-custom-settings] .custom-settings-header {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		padding: 0.5rem 1rem 0.75rem;
+		border-bottom: 1px solid var(--cs-divider);
+	}
+	[data-custom-settings] .custom-settings-header .custom-settings-back-btn {
+		justify-self: start;
+	}
+	[data-custom-settings] .custom-settings-header .custom-settings-title {
+		justify-self: center;
+		font-size: 1rem;
+		font-weight: 600;
+		text-align: center;
+	}
+	[data-custom-settings] .custom-settings-header .custom-settings-close-btn {
+		justify-self: end;
+		width: 1.875rem;
+		height: 1.875rem;
+	}
+}
+
+/* Scrollable body padding and Save footer bar. */
+[data-custom-settings] .custom-settings-body > * > .overflow-y-auto,
+[data-custom-settings] .custom-settings-body > .overflow-y-auto {
+	padding: 0.25rem 1.75rem 1.5rem;
+}
+[data-custom-settings] .custom-settings-body > * > :not(.overflow-y-auto) {
+	padding: 0.875rem 1.75rem 1rem;
+	border-top: 1px solid var(--cs-divider);
+	background-color: var(--cs-bg);
+}
+@media (max-width: 767px) {
+	[data-custom-settings] .custom-settings-body > * > .overflow-y-auto,
+	[data-custom-settings] .custom-settings-body > .overflow-y-auto {
+		padding: 0.75rem 1rem 1.25rem;
+	}
+	[data-custom-settings] .custom-settings-body > * > :not(.overflow-y-auto) {
+		padding: 0.75rem 1rem 1rem;
+	}
+}
+
+/* Primary save buttons inside Settings tabs. */
+[data-custom-settings] .custom-settings-body form button[type="submit"] {
+	height: 2.25rem;
+	padding: 0 1.125rem;
+	border-radius: 0.625rem;
+	background-color: var(--cs-accent-bg);
+	color: var(--cs-accent-fg);
+	font-size: 0.84375rem;
+	font-weight: 500;
+	transition: background-color 120ms ease, opacity 120ms ease;
+}
+[data-custom-settings] .custom-settings-body form button[type="submit"]:hover:not(:disabled) {
+	background-color: var(--cs-accent-bg-hover);
+}
+
+/* Grouped rounded cards via explicit section marker. */
+[data-custom-settings] section[data-setting-section] {
+	margin-top: 1.25rem;
+}
+[data-custom-settings] section[data-setting-section]:first-child {
+	margin-top: 0;
+}
+[data-custom-settings] section[data-setting-section]:has(> div:empty) {
+	display: none;
+}
+[data-custom-settings] section[data-setting-section] > h3 {
+	margin-bottom: 0.5rem;
+	padding-inline: 0.125rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--cs-text-muted);
+}
+[data-custom-settings] section[data-setting-section] > div {
+	background-color: var(--cs-card-bg);
+	border: 1px solid var(--cs-card-border);
+	border-radius: 0.875rem;
+	padding: 0.125rem 1.125rem;
+	gap: 0;
+}
+
+/* Rows and descriptions inside cards (no divider between a row and its <p> description). */
+[data-custom-settings] section[data-setting-section] .group\/setting-row {
+	min-height: 3rem;
+	padding-block: 0.75rem;
+	gap: 1rem;
+}
+[data-custom-settings] section[data-setting-section] .group\/setting-row > label {
+	font-size: 0.875rem;
+	font-weight: 450;
+	color: var(--cs-text);
+}
+[data-custom-settings] section[data-setting-section] .group\/setting-row:has(+ p) {
+	padding-bottom: 0.1875rem;
+	min-height: 0;
+}
+[data-custom-settings] section[data-setting-section] .group\/setting-row + p {
+	margin-top: 0;
+	padding-bottom: 0.8125rem;
+	font-size: 0.78125rem;
+	line-height: 1.4;
+	color: var(--cs-text-subtle);
+}
+[data-custom-settings] section[data-setting-section] > div > .group\/setting-row:not(:first-child),
+[data-custom-settings] section[data-setting-section] > div > div:not(.group\/setting-row):not([role="list"]):not(.custom-settings-signout):not(.custom-settings-account-avatar):not(:first-child) {
+	border-top: 1px solid var(--cs-divider);
+}
+[data-custom-settings] section[data-setting-section] > div > div:not(.group\/setting-row):not([role="list"]):not(.custom-settings-signout):not(.custom-settings-account-avatar) {
+	padding-block: 0.75rem;
+}
+[data-custom-settings] section[data-setting-section] > div > div > label {
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: var(--cs-text-muted);
+}
+
+/* Shortcuts rows inside cards. */
+[data-custom-settings] section[data-setting-section] [role="list"] {
+	gap: 0;
+}
+[data-custom-settings] section[data-setting-section] [role="listitem"] {
+	padding-block: 0.6875rem;
+	gap: 0.1875rem;
+}
+[data-custom-settings] section[data-setting-section] [role="listitem"] + [role="listitem"] {
+	border-top: 1px solid var(--cs-divider);
+}
+
+/* Account avatar & session sign-out card. */
+[data-custom-settings] .custom-settings-account-avatar {
+	padding-block: 0.875rem 0.5rem;
+}
+[data-custom-settings] .custom-settings-account-avatar > div {
+	margin-bottom: 0;
+}
+[data-custom-settings] section[data-setting-session] > div {
+	padding: 1rem 1.125rem;
+}
+[data-custom-settings] .custom-settings-signout {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+[data-custom-settings] .custom-settings-signout-hint {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	color: var(--cs-text-muted);
+}
+[data-custom-settings] .custom-settings-signout-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 2.375rem;
+	border-radius: 0.625rem;
+	background-color: var(--cs-soft-btn-bg);
+	color: var(--cs-text);
+	font-size: 0.875rem;
+	font-weight: 500;
+	transition: background-color 120ms ease;
+}
+[data-custom-settings] .custom-settings-signout-btn:hover {
+	background-color: var(--cs-soft-btn-hover);
+}
+
+/* Danger card (Delete All Chats). */
+[data-custom-settings] section[data-setting-danger] > h3 {
+	color: var(--cs-danger-text);
+}
+[data-custom-settings] section[data-setting-danger] > div {
+	background-color: var(--cs-danger-bg);
+	border-color: var(--cs-danger-border);
+}
+[data-custom-settings] .custom-settings-danger-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 2rem;
+	padding: 0 0.875rem;
+	border-radius: 0.5rem;
+	background-color: var(--cs-danger-btn-bg);
+	border: 1px solid var(--cs-danger-btn-border);
+	color: var(--cs-danger-text);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	transition: background-color 120ms ease;
+}
+[data-custom-settings] .custom-settings-danger-btn:hover {
+	background-color: var(--cs-danger-btn-hover);
+}
+
+/* Neutral action buttons inside DataControls / Account cards. */
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn) {
+	height: 2rem;
+	padding: 0 0.75rem;
+	border-radius: 0.5rem;
+	background-color: var(--cs-soft-btn-bg);
+	color: var(--cs-text);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	transition: background-color 120ms ease;
+}
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):hover {
+	background-color: var(--cs-soft-btn-hover);
+}
+
+/* Form controls inside Settings. */
+[data-custom-settings] select {
+	height: 2.125rem;
+	min-width: 9.5rem;
+	border-radius: 0.5rem;
+	border: 1px solid var(--cs-input-border);
+	color: var(--cs-text);
+	font-size: 0.84375rem;
+	padding-inline: 0.6875rem 2rem;
+}
+[data-custom-settings] section[data-setting-section] input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([data-settings-search]) {
+	height: 2.25rem;
+	border-radius: 0.5rem;
+	border: 1px solid var(--cs-input-border);
+	background-color: var(--cs-input-bg);
+	color: var(--cs-text);
+	font-size: 0.84375rem;
+	padding-inline: 0.75rem;
+}
+[data-custom-settings] select:focus,
+[data-custom-settings] section[data-setting-section] input:focus {
+	border-color: var(--cs-input-focus);
+	outline: none;
+}
+
+/* Larger, clearer toggle switches matching Strizh rhythm. */
+[data-custom-settings] button[role="switch"] {
+	width: 2.25rem;
+	height: 1.25rem;
+	min-height: 1.25rem;
+}
+[data-custom-settings] button[role="switch"][data-state="unchecked"] {
+	background-color: var(--cs-switch-off);
+}
+[data-custom-settings] button[role="switch"] > span {
+	width: 0.9375rem;
+	height: 0.9375rem;
+	top: 0.15625rem;
+}
+[data-custom-settings] button[role="switch"] > span[data-state="unchecked"] {
+	inset-inline-start: 0.15625rem;
+}
+[data-custom-settings] button[role="switch"] > span[data-state="checked"] {
+	inset-inline-start: 1.15625rem;
+}
+
+/* Hide manual background/text color pickers for user role only. */
+[data-custom-settings][data-settings-role="user"] #tab-general .group\/setting-row:has(input[type="color"]),
+[data-custom-settings][data-settings-role="user"] #tab-general .group\/setting-row:has(input[type="color"]) + p {
+	display: none;
+}
+
+/* ArchivedChats search box and rounded table card. */
+[data-custom-settings] #tab-archived-chats .sticky > div:first-child {
+	height: 2.25rem;
+	padding-inline: 0.75rem;
+	border-radius: 0.625rem;
+	border: 1px solid var(--cs-input-border);
+	background-color: var(--cs-input-bg);
+}
+[data-custom-settings] #tab-archived-chats [role="table"] {
+	border: 1px solid var(--cs-card-border);
+	border-radius: 0.875rem;
+	background-color: var(--cs-card-bg);
+	overflow: hidden;
+}
+[data-custom-settings] #tab-archived-chats [role="table"] > [role="row"] {
+	padding: 0.625rem 1rem;
+	background-color: var(--cs-rail-bg);
+	border-bottom: 1px solid var(--cs-divider);
+	font-weight: 500;
+}
+[data-custom-settings] #tab-archived-chats [role="rowgroup"] > [role="row"] {
+	padding: 0.6875rem 1rem;
+	font-size: 0.84375rem;
+}
+[data-custom-settings] #tab-archived-chats [role="rowgroup"] > [role="row"] + [role="row"] {
+	border-top: 1px solid var(--cs-divider);
+}
+
+/* Admin models/analytics safety inside 1140 px modal. */
+[data-custom-settings] .custom-settings-body {
+	min-width: 0;
+}
+[data-custom-settings] #tab-admin-models {
+	min-width: 0;
+}
+[data-custom-settings] #tab-admin-models > .overflow-y-auto,
+[data-custom-settings] #tab-admin-authentication > .overflow-y-auto {
+	overflow-x: auto;
+}

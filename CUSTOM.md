@@ -600,3 +600,11 @@ ai-dvokat; ручка строк проходит по уже открытому
   «45 об.», «л.д. 45»; «Разделить» есть у каждого документа описи (2) — делится ли он, решают страницы внутри него.
 - Живая проверка с переадресацией, включённой с самого начала (как после выкладки): `LIVE_REDIRECT=true` вместе с
   `LIVE_TOOLS_OLD_IMAGE` — прежние страницы для сверки сценарии берут под `/legal-tools-old`.
+
+### Редизайн окна «Настройки» поверх v0.14.3 (Вариант 1, Подход B)
+
+- `SettingsModal.svelte`: корневой маркер `data-custom-settings` (`data-settings-role`, `data-settings-tab`, `data-mobile-step`), центрированное окно `840 x 616 px` для личных разделов и `1140 x 740 px` для `admin:*`, двухшаговая мобильная шторка (`list -> detail` с кнопкой `< Настройки`), скрытие поиска и заголовков групп у роли `user`, тумблер `<SettingsThemeToggle />` на штатном `setTheme()`.
+- `UserSettingSection.svelte` и `AdminSettingSection.svelte`: атрибут `data-setting-section` и `{...$$restProps}` на `<section>`.
+- `DataControls.svelte`: кнопка «Удалить все чаты» вынесена в отдельную секцию `data-setting-danger`.
+- `Account.svelte`: у роли `user` скрыта соцсетевая обложка и пустой спойлер `Advanced`, показан `Email` и карточка «Выйти из аккаунта» на штатных `userSignOut()` + `getLogoutRedirectUrl()`.
+- Все стили изолированы в `src/lib/custom/settings.css` (импорт из `src/custom.css`); остальные 30+ файлов вкладок не изменялись.

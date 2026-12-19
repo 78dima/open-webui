@@ -2,6 +2,8 @@
 	import { getAccessToken } from '$lib/stores/session';
 	import { hideSettingsTab } from '$lib/custom/visibility'; // ai-dvokat: gated user presentation
 	import CustomAbout from '$lib/components/custom/About.svelte'; // ai-dvokat: opt-in About
+	import SettingsThemeToggle from '$lib/components/custom/SettingsThemeToggle.svelte'; // ai-dvokat: footer theme toggle
+	import customRu from '$lib/custom/locales/ru-RU.json'; // ai-dvokat: settings labels
 	import { canUseNotificationTargets } from '$lib/utils/settings-access';
 	import { CONTROL_LABELS } from '$lib/utils/ui-visibility';
 	import english from '$lib/i18n/locales/en-US/translation.json';
@@ -30,6 +32,7 @@
 
 	import Modal from '../common/Modal.svelte';
 	import Search from '../icons/Search.svelte';
+	import XMark from '../icons/XMark.svelte';
 	import ChevronRight from '../icons/ChevronRight.svelte';
 	import ShieldCheck from '../icons/ShieldCheck.svelte';
 	import AdjustmentsHorizontalOutline from '../icons/AdjustmentsHorizontalOutline.svelte';
@@ -59,6 +62,7 @@
 	let lastShow: boolean | string | SettingsModalRequest = false;
 	let tabState: Record<string, unknown> | null = null;
 	let personalUiSettings: Record<string, any> = {};
+	let mobileStep: 'list' | 'detail' = 'list'; // ai-dvokat: two-step mobile sheet
 
 	const mergeUiSettings = (defaults: Record<string, any>, userSettings: Record<string, any>) => {
 		const merged = { ...defaults };
@@ -98,21 +102,25 @@
 			show = true;
 			lastShow = true;
 			modalShow = true;
+			mobileStep = 'detail';
 			loadPersonalUiSettings();
 		} else if (typeof show === 'string') {
 			selectedTab = show;
 			show = true;
 			lastShow = true;
 			modalShow = true;
+			mobileStep = 'detail';
 			loadPersonalUiSettings();
 		} else {
 			modalShow = show;
 			if (show) {
+				mobileStep = 'list';
 				loadPersonalUiSettings();
 			}
 			if (!show) {
 				selectedTab = 'general';
 				tabState = null;
+				mobileStep = 'list';
 			}
 		}
 	}
@@ -124,6 +132,7 @@
 		lastShow = false;
 		selectedTab = 'general';
 		tabState = null;
+		mobileStep = 'list';
 	}
 
 	const isAdminTab = (tabId: string) => tabId.startsWith('admin:');
@@ -671,10 +680,15 @@
 	});
 
 	const selectTab = (id: string) => {
-		if (!availableSettings.some((tab) => tab.id === id) || id === selectedTab) return;
+		if (!availableSettings.some((tab) => tab.id === id)) return;
+		if (id === selectedTab) {
+			mobileStep = 'detail';
+			return;
+		}
 		if (!canLeave()) return;
 		dirty = false;
 		selectedTab = id;
+		mobileStep = 'detail';
 	};
 
 	const toggleSearch = async () => {
@@ -833,6 +847,11 @@
 	$: if ($config && $user) {
 		availableSettings = getAvailableSettings(allSettings, adminSettings);
 	}
+
+	$: isAdminRole = $user?.role === 'admin';
+	$: wideAdminModal = isAdminRole && isAdminTab(selectedTab);
+	$: currentTabTitle =
+		availableSettings.find((tab) => tab.id === selectedTab)?.title ?? $i18n.t('Settings');
 </script>
 
 <svelte:window on:resize={updateTabsFade} />
@@ -850,44 +869,63 @@
 
 <Modal
 	size="full"
-	containerClassName="p-0 [scrollbar-gutter:auto]!"
-	className="h-[100dvh] flex flex-col md:flex-row bg-base-0 dark:bg-base-900 border-0! overflow-hidden"
+	containerClassName={$mobile
+		? 'p-0 items-end [scrollbar-gutter:auto]!'
+		: 'p-3 md:p-6 items-center [scrollbar-gutter:auto]!'}
+	className="custom-settings-modal {$mobile
+		? 'custom-settings-modal--mobile'
+		: wideAdminModal
+			? 'custom-settings-modal--admin'
+			: 'custom-settings-modal--user'} flex flex-col bg-base-0 dark:bg-base-900 overflow-hidden"
 	ariaLabel={$i18n.t('Settings')}
 	show={modalShow && mounted}
 	onRequestClose={close}
 >
+	<div
+		class="custom-settings-shell flex flex-1 min-w-0 min-h-0 flex-col md:flex-row"
+		data-custom-settings
+		data-settings-role={isAdminRole ? 'admin' : 'user'}
+		data-settings-tab={selectedTab}
+		data-mobile-step={$mobile ? mobileStep : 'desktop'}
+	>
 	<nav
 		id="settings-tabs-container"
-		class="relative shrink-0 min-w-0 md:min-h-0 flex flex-col border-b md:border-b-0 md:border-e border-base-50 dark:border-base-850/30 md:bg-base-50 md:dark:bg-base-950 md:w-[var(--sidebar-width)]"
-		style="--sidebar-width: {$sidebarWidth}px"
+		class:hidden={$mobile && mobileStep === 'detail'}
+		class="custom-settings-nav relative shrink-0 min-w-0 min-h-0 flex flex-1 md:flex-none flex-col border-b md:border-b-0 md:border-e border-base-50 dark:border-base-850/30 md:bg-base-50 md:dark:bg-base-950"
 	>
-		<div class="flex items-center gap-1 m-1 md:mt-2 md:mb-1 shrink-0">
-			<button
-				class="flex flex-1 items-center gap-1.5 h-7 px-2 rounded-lg text-xs text-base-600 dark:text-base-400 hover:text-base-900 dark:hover:text-base-100 transition-colors duration-75"
-				type="button"
-				on:click={close}
-			>
-				<span class="flex size-3.5 shrink-0 items-center justify-center">
-					<ChevronLeft className="size-3" strokeWidth="2" />
-				</span>
-				<span>{$i18n.t('Back')}</span>
-			</button>
-			<button
-				bind:this={searchButton}
-				type="button"
-				class="flex md:hidden size-7 shrink-0 items-center justify-center rounded-lg text-base-600 hover:bg-base-1000/[0.035] hover:text-base-700 dark:text-base-500 dark:hover:bg-base-0/[0.045] dark:hover:text-base-300"
-				aria-label={$i18n.t('Search')}
-				aria-expanded={showSearch || !!search}
-				aria-controls="search-input-settings-modal"
-				on:click={toggleSearch}
-			>
-				<Search className="size-3.5" strokeWidth="1.5" />
-			</button>
-		</div>
+		{#if $mobile}
+			<div class="custom-settings-mobile-grabber" aria-hidden="true"></div>
+			<div class="custom-settings-mobile-nav-header">
+				<span class="custom-settings-title">{$i18n.t('Settings')}</span>
+				<div class="flex items-center gap-1">
+					{#if isAdminRole}
+						<button
+							bind:this={searchButton}
+							type="button"
+							class="custom-settings-close-btn"
+							aria-label={$i18n.t('Search')}
+							aria-expanded={showSearch || !!search}
+							aria-controls="search-input-settings-modal"
+							on:click={toggleSearch}
+						>
+							<Search className="size-4" strokeWidth="1.75" />
+						</button>
+					{/if}
+					<button
+						type="button"
+						class="custom-settings-close-btn"
+						aria-label={customRu.settings.close}
+						on:click={close}
+					>
+						<XMark className="size-4" strokeWidth="2" />
+					</button>
+				</div>
+			</div>
+		{/if}
 
-		{#if !$mobile || showSearch || search}
+		{#if isAdminRole && (!$mobile || showSearch || search)}
 			<div
-				class="flex items-center gap-1.5 h-7 px-2 mx-1 md:mx-2 mb-0.5 shrink-0 rounded-lg border border-base-100/50 bg-base-0 text-xs text-base-400 transition-colors focus-within:border-blue-400 dark:border-base-0/[0.04] dark:bg-base-900 dark:text-base-600 dark:focus-within:border-blue-500"
+				class="custom-settings-search flex items-center gap-1.5 h-8 px-2.5 mx-2.5 mt-3 mb-1.5 shrink-0 rounded-lg border border-base-100/50 bg-base-0 text-xs text-base-400 transition-colors focus-within:border-blue-400 dark:border-base-0/[0.04] dark:bg-base-900 dark:text-base-600 dark:focus-within:border-blue-500"
 			>
 				<div class="flex shrink-0">
 					<Search className="size-3.5" strokeWidth="2" />
@@ -917,18 +955,12 @@
 			<div
 				bind:this={tabsElement}
 				on:scroll={updateTabsFade}
-				on:wheel={(e) => {
-					if ($mobile && e.deltaY !== 0 && !e.ctrlKey) {
-						e.preventDefault();
-						e.currentTarget.scrollLeft += e.deltaY;
-					}
-				}}
-				class="tabs scrollbar-none max-h-32 md:max-h-none flex min-w-0 flex-1 min-h-0 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto md:flex-col p-1 ps-0 md:px-2 gap-px"
+				class="tabs scrollbar-none flex min-w-0 flex-1 min-h-0 flex-col overflow-x-hidden overflow-y-auto px-2.5 py-2 gap-0.5"
 			>
 				{#if listedPersonalSettings.length > 0}
 					<div role="tablist" aria-label={$i18n.t('Personal')} class="contents">
 						{#each listedPersonalSettings as tabId, index (tabId)}
-							{#if shouldShowSettingGroup(listedPersonalSettings, index)}
+							{#if isAdminRole && !$mobile && shouldShowSettingGroup(listedPersonalSettings, index)}
 								<span class={settingGroupHeadingClass(index === 0)}>
 									{settingGroupTitle(tabId)}
 								</span>
@@ -1164,7 +1196,7 @@
 		</div>
 
 		{#if pinnedAbout}
-			<div role="tablist" aria-label={$i18n.t('Data')} class="shrink-0 mx-2 mb-2">
+			<div role="tablist" aria-label={$i18n.t('Data')} class="shrink-0 mx-2.5 mb-1">
 				<button
 					role="tab"
 					aria-controls="tab-about"
@@ -1179,6 +1211,9 @@
 				</button>
 			</div>
 		{/if}
+
+		<!-- ai-dvokat: pinned dark-mode toggle -->
+		<SettingsThemeToggle />
 
 		{#if !$mobile}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
@@ -1211,28 +1246,43 @@
 		{/if}
 	</nav>
 
-	<div class="flex-1 min-w-0 min-h-0 flex flex-col">
-		<nav
-			aria-label={$i18n.t('Breadcrumb')}
-			class="shrink-0 flex items-center h-7 mt-2 px-4 md:px-5"
-		>
-			<ol class="flex items-center gap-1.5 min-w-0 text-[0.8125rem]">
-				<li class="shrink-0 text-base-600 dark:text-base-400">{$i18n.t('Settings')}</li>
-				<li class="flex shrink-0 text-base-400 dark:text-base-600" aria-hidden="true">
-					<ChevronRight className="size-3" strokeWidth="2" />
-				</li>
-				<li class="truncate text-base-900 dark:text-base-0" aria-current="page">
-					{availableSettings.find((tab) => tab.id === selectedTab)?.title ?? ''}
-				</li>
-			</ol>
-		</nav>
+	<div
+		class="custom-settings-main flex-1 min-w-0 min-h-0 flex flex-col"
+		class:hidden={$mobile && mobileStep === 'list'}
+	>
+		{#if $mobile}
+			<div class="custom-settings-mobile-grabber" aria-hidden="true"></div>
+		{/if}
+		<header class="custom-settings-header shrink-0 flex items-center justify-between gap-2">
+			{#if $mobile}
+				<button
+					type="button"
+					class="custom-settings-back-btn"
+					data-testid="settings-mobile-back"
+					on:click={() => {
+						if (canLeave()) {
+							dirty = false;
+							mobileStep = 'list';
+						}
+					}}
+				>
+					<ChevronLeft className="size-4" strokeWidth="2" />
+					<span>{$i18n.t('Settings')}</span>
+				</button>
+			{/if}
+			<h2 class="custom-settings-title truncate">{currentTabTitle}</h2>
+			<button
+				type="button"
+				class="custom-settings-close-btn"
+				data-testid="settings-close-button"
+				aria-label={customRu.settings.close}
+				on:click={close}
+			>
+				<XMark className="size-4" strokeWidth="2" />
+			</button>
+		</header>
 		<div
-			class="flex-1 min-h-0 overflow-hidden {fullWidthTabs.includes(selectedTab)
-				? 'mt-1'
-				: 'mt-3'} pb-3 {pagePaddingClass} {($settings?.widescreenMode ?? null) ||
-			fullWidthTabs.includes(selectedTab)
-				? ''
-				: chatWidthClass}"
+			class="custom-settings-body flex-1 min-h-0 overflow-hidden"
 			id={isAdminTab(selectedTab) ? adminTabPanelId(selectedTab) : undefined}
 		>
 			{#if selectedTab === 'general'}
@@ -1440,5 +1490,6 @@
 				{/await}
 			{/if}
 		</div>
+	</div>
 	</div>
 </Modal>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
 	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide technical fields for user role
+	import customRu from '$lib/custom/locales/ru-RU.json'; // ai-dvokat: account labels
 	import {
 		canEditParameters,
 		canEditSystemPrompt as allowSystemPrompt,
@@ -15,7 +16,9 @@
 		createAPIKey,
 		deleteAPIKey,
 		getAPIKey,
-		getSessionUser
+		getLogoutRedirectUrl,
+		getSessionUser,
+		userSignOut
 	} from '$lib/apis/auths';
 	import { getUserVariables, updateUserBanner, updateUserVariables } from '$lib/apis/users';
 	import { WEBUI_API_BASE_URL } from '$lib/constants';
@@ -87,6 +90,11 @@
 		'text-xs text-base-500 transition-colors hover:text-base-900 dark:text-base-500 dark:hover:text-base-0';
 	const variableRowClass = 'flex w-full items-center gap-1.5';
 	const variableKeyRegex = /^[a-z][a-z0-9_]*$/;
+
+	const signOutHandler = async () => {
+		const res = await userSignOut();
+		location.href = getLogoutRedirectUrl(res?.redirect_url);
+	};
 
 	const setVariableRows = (variables = {}) => {
 		variableRows = Object.entries(variables).map(([key, value]) => ({
@@ -409,14 +417,32 @@
 >
 	<div class="flex-1 min-h-0 w-full overflow-y-auto scrollbar-hover pe-1.5">
 		<UserSettingSection title={$i18n.t('settings.personal.account.sections.profile.title')} first>
-			<UserProfileBanner bind:src={bannerUrl} bind:file={bannerFile}>
-				<UserProfileImage
-					bind:profileImageUrl
-					user={$user}
-					variant="account"
-					displayName={$user?.name}
-				/>
-			</UserProfileBanner>
+			{#if hideTechUi}
+				<!-- ai-dvokat: clean avatar without social banner for user role -->
+				<div class="custom-settings-account-avatar">
+					<UserProfileImage
+						bind:profileImageUrl
+						user={$user}
+						variant="account"
+						displayName={$user?.name}
+					/>
+				</div>
+			{:else}
+				<UserProfileBanner bind:src={bannerUrl} bind:file={bannerFile}>
+					<UserProfileImage
+						bind:profileImageUrl
+						user={$user}
+						variant="account"
+						displayName={$user?.name}
+					/>
+				</UserProfileBanner>
+			{/if}
+
+			{#if $user?.email}
+				<UserSettingRow label={customRu.settings.email}>
+					<span class="text-[0.8125rem] text-base-600 dark:text-base-300 select-all" data-testid="account-email">{$user.email}</span>
+				</UserSettingRow>
+			{/if}
 
 			<UserSettingField
 				label={$i18n.t('settings.personal.account.name.label')}
@@ -501,7 +527,8 @@
 				</UserSettingField>
 			{/if}
 
-			<ModelSettingsSection label={$i18n.t('Advanced')}>
+			{#if canEditSystemPrompt || canEditParams || !hideTechUi}
+				<ModelSettingsSection label={$i18n.t('Advanced')}>
 				<div class="flex flex-col">
 					{#if canEditSystemPrompt}
 						<ModelSettingsSection
@@ -578,6 +605,7 @@
 					{/if}
 				</div>
 			</ModelSettingsSection>
+			{/if}
 		</UserSettingSection>
 
 		{#if $config?.features.enable_login_form && $config?.features.enable_password_change_form}
@@ -731,6 +759,21 @@
 				{/if}
 			</UserSettingSection>
 		{/if}
+
+		<!-- ai-dvokat: session sign-out card -->
+		<UserSettingSection data-setting-session>
+			<div class="custom-settings-signout">
+				<p class="custom-settings-signout-hint">{customRu.settings.signOutHint}</p>
+				<button
+					type="button"
+					class="custom-settings-signout-btn"
+					data-testid="settings-signout-button"
+					on:click={signOutHandler}
+				>
+					{customRu.settings.signOut}
+				</button>
+			</div>
+		</UserSettingSection>
 	</div>
 
 	<div class="shrink-0 flex w-full justify-end pt-3 text-sm font-normal">

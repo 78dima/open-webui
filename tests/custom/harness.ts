@@ -58,3 +58,7 @@ if (location.search.startsWith('?file-unread'))
 		target: document.querySelector('#app')!,
 		props: { error: location.search === '?file-unread' ? 'Docling: файл не разобран' : '' }
 	});
+
+import SettingsDesignHarness from './SettingsDesignHarness.svelte';
+if (location.search === '?settings-design')
+	mount(SettingsDesignHarness, { target: document.querySelector('#app')! });

@@ -6,6 +6,7 @@
 
 	import { chatId, config, user, visibleControls } from '$lib/stores';
 	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide Shared Chats when disabled for user role
+	import customRu from '$lib/custom/locales/ru-RU.json'; // ai-dvokat: settings labels
 	import { refreshSidebar } from '$lib/stores/chatList';
 
 	import { archiveAllChats, deleteAllChats, getAllChats, importChats } from '$lib/apis/chats';
@@ -244,25 +245,6 @@
 					</button>
 				</UserSettingRow>
 			{/if}
-
-			{#if canManageChats({ user: $user, config: null }, 'delete')}
-				<UserSettingRow
-					let:labelId
-					label={$i18n.t('settings.personal.dataControls.deleteAllChats.label')}
-					description={$i18n.t('settings.personal.dataControls.deleteAllChats.description')}
-				>
-					<button
-						id={`${labelId}-control`}
-						class={actionButtonClass}
-						on:click={() => {
-							showDeleteConfirmDialog = true;
-						}}
-						type="button"
-					>
-						{$i18n.t('Delete All')}
-					</button>
-				</UserSettingRow>
-			{/if}
 		</UserSettingSection>
 
 		<UserSettingSection title={$i18n.t('settings.personal.dataControls.sections.files.title')}>
@@ -283,5 +265,27 @@
 				</button>
 			</UserSettingRow>
 		</UserSettingSection>
+
+		{#if canManageChats({ user: $user, config: null }, 'delete')}
+			<!-- ai-dvokat: isolate destructive action in its own danger card -->
+			<UserSettingSection data-setting-danger title={customRu.settings.dangerZone}>
+				<UserSettingRow
+					let:labelId
+					label={$i18n.t('settings.personal.dataControls.deleteAllChats.label')}
+					description={$i18n.t('settings.personal.dataControls.deleteAllChats.description')}
+				>
+					<button
+						id={`${labelId}-control`}
+						class="{actionButtonClass} custom-settings-danger-btn"
+						on:click={() => {
+							showDeleteConfirmDialog = true;
+						}}
+						type="button"
+					>
+						{$i18n.t('Delete All')}
+					</button>
+				</UserSettingRow>
+			</UserSettingSection>
+		{/if}
 	</div>
 </div>
