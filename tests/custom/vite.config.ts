@@ -12,6 +12,7 @@ export default defineConfig({
     { find: '$app/navigation', replacement: fileURLToPath(new URL('./app-navigation.ts', import.meta.url)) },
     { find: '$app/stores', replacement: fileURLToPath(new URL('./app-stores.ts', import.meta.url)) },
     { find: '$app/environment', replacement: fileURLToPath(new URL('./app-environment.ts', import.meta.url)) },
+    { find: '$app/paths', replacement: fileURLToPath(new URL('./app-paths.ts', import.meta.url)) },
     { find: '$lib', replacement: fileURLToPath(new URL('../../src/lib', import.meta.url)) }
   ] },
   server: { host: '127.0.0.1', port: Number(process.env.CUSTOM_TEST_PORT ?? 5174), strictPort: true, fs: { allow: ['../..'] } }

@@ -1,4 +1,6 @@
 import { defineConfig } from '@playwright/test';
+// Build-time globals required when specs import modules that transitively load $lib/constants.
+Object.assign(globalThis, { APP_VERSION: 'test', APP_BUILD_HASH: 'test', APP_BUILD_CHANNEL: 'test' });
 // CUSTOM_TEST_PORT — свой порт стенда, когда 5174 занят другой рабочей копией (иначе проверки пошли бы по чужому коду).
 const port = Number(process.env.CUSTOM_TEST_PORT ?? 5174);
 export default defineConfig({

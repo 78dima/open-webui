@@ -79,7 +79,7 @@ test.describe('«Опись», 1280', () => {
 			const download = page.waitForEvent('download');
 			await page.getByRole('button', { name }).click();
 			expect((await download).suggestedFilename()).toBe(file);
-			expect(calls.some((c) => c.path === path && c.headers.authorization === 'Bearer session-token')).toBe(true);
+			expect(calls.some((c) => c.path === path && c.headers.authorization === undefined)).toBe(true);
 		}
 	});
 

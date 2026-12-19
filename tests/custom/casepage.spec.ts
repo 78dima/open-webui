@@ -93,7 +93,7 @@ test.describe('каркас, 1280', () => {
 
 		const mine = calls.filter((c) => c.path.startsWith(API));
 		expect(mine.map((c) => c.path.slice(API.length)).sort()).toEqual(['', '/boot', '/folder-files', '/passport']);
-		expect(mine.every((c) => c.method === 'GET' && c.headers.authorization === 'Bearer session-token' && !c.headers['x-ai-case'])).toBe(true);
+		expect(mine.every((c) => c.method === 'GET' && c.headers.authorization === undefined && !c.headers['x-ai-case'])).toBe(true);
 		await noSideScroll(page);
 	});
 

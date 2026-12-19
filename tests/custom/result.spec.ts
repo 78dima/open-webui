@@ -114,7 +114,7 @@ test('job tabs, sources, usage and authenticated artifact download', async ({ pa
 	const requests: string[] = [];
 	await page.route('**/legal-tools/**', async (route) => {
 		requests.push(route.request().url());
-		expect(route.request().headers().authorization).toBe('Bearer synthetic-session-token');
+		expect(route.request().headers().authorization).toBeUndefined(); // v0.14.3: browser authenticates via HttpOnly cookie
 		if (route.request().url().endsWith(`/artifacts/${artifactId}`))
 			await route.fulfill({
 				body: 'PK-test',

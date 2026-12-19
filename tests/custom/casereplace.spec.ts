@@ -143,7 +143,7 @@ test.describe('«Выписка листов»', () => {
 		expect((await download).suggestedFilename()).toBe('Выписка т. 4, л.д. 148–160.pdf');
 		const call = calls.find((c) => c.path.startsWith('/extract.pdf'))!;
 		expect(new URLSearchParams(call.path.split('?')[1]).getAll('ref')).toEqual(['т. 4, л.д. 148–160', 'т. 4, л.д. 16 об.']);
-		expect(call.headers.authorization).toBe('Bearer session-token');
+		expect(call.headers.authorization).toBeUndefined(); // v0.14.3: browser authenticates via HttpOnly cookie
 		await expect(page.getByTestId('case-extract-error')).toHaveCount(0);
 	});
 

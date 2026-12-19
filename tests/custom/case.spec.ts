@@ -131,7 +131,7 @@ test.describe('компьютер, 1280', () => {
 
 		const listing = calls.filter((c) => c.path === '/legal-tools/api/cases');
 		expect(listing).toHaveLength(1);
-		expect(listing[0].headers.authorization).toBe('Bearer session-token');
+		expect(listing[0].headers.authorization).toBeUndefined(); // v0.14.3: browser authenticates via HttpOnly cookie
 		expect(listing[0].headers['x-ai-case']).toBeUndefined();
 		expect(calls.map((c) => c.method)).toEqual(Array(calls.length).fill('GET'));
 		expect(external).toEqual([]); // шрифт и всё остальное — свои файлы, внешних запросов нет
@@ -235,7 +235,7 @@ test.describe('компьютер, 1280', () => {
 		expect(posts[0].method).toBe('POST');
 		expect(new URL(posts[0].url).pathname).toBe(`/legal-tools/api/cases/${id(3)}`);
 		expect(posts[0]['x-ai-case']).toBe('1');
-		expect(posts[0].authorization).toBe('Bearer session-token');
+		expect(posts[0].authorization).toBeUndefined(); // v0.14.3: browser authenticates via HttpOnly cookie
 	});
 
 	test('дело завести не удалось: красное сообщение с фразой сервиса, кнопка возвращается', async ({ page }) => {
@@ -558,7 +558,7 @@ test('пункт «Дела» в левой панели чата: выключ�
 	await expect(link).toHaveText('Дела');
 	await expect(link).toHaveAttribute('href', '/case');
 	expect(asked).toHaveLength(1);
-	expect(asked[0].authorization).toBe('Bearer session-token');
+	expect(asked[0].authorization).toBeUndefined(); // v0.14.3: browser authenticates via HttpOnly cookie
 	// один вопрос за сеанс: повторное появление панели сервис не спрашивает
 	await page.evaluate(() => (window as any).setConfig({ custom_ui: { case: true, brand: {} } }));
 	await expect(link).toHaveCount(1);
