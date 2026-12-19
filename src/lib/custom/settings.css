@@ -79,13 +79,14 @@ html.dark .custom-settings-modal {
 	--cs-switch-off: #3a3f52;
 
 	box-shadow:
+		0 0 0 1px rgba(255, 255, 255, 0.05),
 		0 28px 70px -12px rgba(0, 0, 0, 0.65),
 		0 6px 20px -4px rgba(0, 0, 0, 0.45);
 }
 
 .custom-settings-modal--user {
 	width: min(52.5rem, calc(100vw - 2rem));
-	height: min(38.5rem, calc(100dvh - 2.5rem));
+	height: min(40.5rem, calc(100dvh - 2.5rem));
 	border-radius: 1.25rem;
 	margin: auto;
 }
@@ -382,10 +383,14 @@ html.dark .custom-settings-modal {
 
 /* Grouped rounded cards via explicit section marker. */
 [data-custom-settings] section[data-setting-section] {
-	margin-top: 1.25rem;
+	margin-top: 1rem;
 }
 [data-custom-settings] section[data-setting-section]:first-child {
 	margin-top: 0;
+}
+[data-custom-settings] #tab-notifications section[data-setting-section]:first-child > h3,
+[data-custom-settings] #tab-account section[data-setting-section]:first-child > h3 {
+	display: none;
 }
 [data-custom-settings] section[data-setting-section]:has(> div:empty) {
 	display: none;
@@ -516,8 +521,8 @@ html.dark .custom-settings-modal {
 	background-color: var(--cs-danger-btn-hover);
 }
 
-/* Neutral action buttons inside DataControls / Account cards. */
-[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn) {
+/* Neutral action buttons inside DataControls / Account cards (exclude icon-only buttons). */
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):not(:has(> svg:only-child)) {
 	height: 2rem;
 	padding: 0 0.75rem;
 	border-radius: 0.5rem;
@@ -527,8 +532,26 @@ html.dark .custom-settings-modal {
 	font-weight: 500;
 	transition: background-color 120ms ease;
 }
-[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):hover {
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):not(:has(> svg:only-child)):hover {
 	background-color: var(--cs-soft-btn-hover);
+}
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:has(> svg:only-child) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.125rem;
+	height: 2.125rem;
+	padding: 0;
+	flex-shrink: 0;
+	border-radius: 0.5rem;
+	border: 1px solid var(--cs-input-border);
+	background-color: var(--cs-soft-btn-bg);
+	color: var(--cs-text-muted);
+	transition: background-color 120ms ease, color 120ms ease;
+}
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:has(> svg:only-child):hover {
+	background-color: var(--cs-soft-btn-hover);
+	color: var(--cs-text);
 }
 
 /* Form controls inside Settings. */
@@ -583,13 +606,34 @@ html.dark .custom-settings-modal {
 	display: none;
 }
 
-/* ArchivedChats search box and rounded table card. */
+/* ArchivedChats search box, action button, empty state, and rounded table card. */
 [data-custom-settings] #tab-archived-chats .sticky > div:first-child {
 	height: 2.25rem;
 	padding-inline: 0.75rem;
 	border-radius: 0.625rem;
 	border: 1px solid var(--cs-input-border);
 	background-color: var(--cs-input-bg);
+}
+[data-custom-settings] #tab-archived-chats .sticky button[aria-label]:not([aria-label="Clear search"]) {
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 0.625rem;
+	border: 1px solid var(--cs-input-border);
+	background-color: var(--cs-input-bg);
+	color: var(--cs-text-muted);
+}
+[data-custom-settings] #tab-archived-chats .sticky button[aria-label]:not([aria-label="Clear search"]):hover {
+	background-color: var(--cs-soft-btn-bg);
+	color: var(--cs-text);
+}
+[data-custom-settings] #tab-archived-chats .min-h-24 > .min-h-20 {
+	border: 1px solid var(--cs-card-border);
+	border-radius: 0.875rem;
+	background-color: var(--cs-rail-bg);
+	min-height: 7.5rem;
+	margin-top: 0.5rem;
+	font-size: 0.84375rem;
+	color: var(--cs-text-muted);
 }
 [data-custom-settings] #tab-archived-chats [role="table"] {
 	border: 1px solid var(--cs-card-border);
