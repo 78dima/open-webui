@@ -1,12 +1,9 @@
 /* ai-dvokat: Variant 1 (Strizh Legal card style) for SettingsModal, scoped strictly. */
 
 @layer theme {
-	[data-custom-settings] select {
-		background-color: #ffffff !important;
-		background-image: none !important;
-	}
-	html.dark [data-custom-settings] select {
-		background-color: #181a22 !important;
+	/* Restrict !important background override to SettingsSelect (select paired with SVG chevron). */
+	[data-custom-settings] .relative > select:has(+ svg) {
+		background-color: var(--cs-input-bg) !important;
 		background-image: none !important;
 	}
 }
@@ -26,8 +23,8 @@
 	--cs-accent-bg-hover: #2a2c38;
 	--cs-accent-fg: #ffffff;
 	--cs-input-bg: #ffffff;
-	--cs-input-border: #d8dce6;
-	--cs-input-focus: #6b7280;
+	--cs-input-border: #cfd5e2;
+	--cs-focus-ring: rgba(20, 21, 26, 0.16);
 	--cs-danger-bg: #fff9f9;
 	--cs-danger-border: #f3c3c6;
 	--cs-danger-text: #b42318;
@@ -37,8 +34,8 @@
 	--cs-soft-btn-bg: #f0f2f5;
 	--cs-soft-btn-hover: #e4e7ec;
 	--cs-kbd-bg: #f3f4f6;
-	--cs-kbd-border: #e2e5ec;
-	--cs-switch-off: #d5d9e2;
+	--cs-kbd-border: #dce0e8;
+	--cs-switch-off: #c4cad6;
 
 	background-color: var(--cs-bg);
 	color: var(--cs-text);
@@ -64,8 +61,8 @@ html.dark .custom-settings-modal {
 	--cs-accent-bg-hover: #ffffff;
 	--cs-accent-fg: #14151a;
 	--cs-input-bg: #181a22;
-	--cs-input-border: #34384a;
-	--cs-input-focus: #8e95a8;
+	--cs-input-border: #3a3f54;
+	--cs-focus-ring: rgba(244, 245, 248, 0.22);
 	--cs-danger-bg: #2a1a1e;
 	--cs-danger-border: #5a2a32;
 	--cs-danger-text: #fca5a5;
@@ -75,8 +72,8 @@ html.dark .custom-settings-modal {
 	--cs-soft-btn-bg: #282b38;
 	--cs-soft-btn-hover: #323646;
 	--cs-kbd-bg: #272a36;
-	--cs-kbd-border: #363a4b;
-	--cs-switch-off: #3a3f52;
+	--cs-kbd-border: #393e50;
+	--cs-switch-off: #464c62;
 
 	box-shadow:
 		0 0 0 1px rgba(255, 255, 255, 0.05),
@@ -84,9 +81,21 @@ html.dark .custom-settings-modal {
 		0 6px 20px -4px rgba(0, 0, 0, 0.45);
 }
 
+html.high-contrast .custom-settings-modal {
+	--cs-input-border: #667085;
+	--cs-switch-off: #667085;
+	--cs-focus-ring: rgba(20, 21, 26, 0.32);
+}
+
+html.dark.high-contrast .custom-settings-modal {
+	--cs-input-border: #949bb0;
+	--cs-switch-off: #949bb0;
+	--cs-focus-ring: rgba(244, 245, 248, 0.4);
+}
+
 .custom-settings-modal--user {
 	width: min(52.5rem, calc(100vw - 2rem));
-	height: min(40.5rem, calc(100dvh - 2.5rem));
+	height: min(39rem, calc(100dvh - 2.5rem));
 	border-radius: 1.25rem;
 	margin: auto;
 }
@@ -112,12 +121,11 @@ html.dark .custom-settings-modal {
 	background-color: var(--cs-bg);
 }
 
-/* Hide upstream sidebar resize separator inside fixed-width Strizh modal. */
 [data-custom-settings] [role="separator"] {
 	display: none;
 }
 
-/* Left navigation rail. */
+/* Left navigation rail aligned with right header optical axis (Y = 34px desktop). */
 [data-custom-settings] .custom-settings-nav {
 	background-color: var(--cs-rail-bg);
 	border-color: var(--cs-divider);
@@ -128,7 +136,7 @@ html.dark .custom-settings-modal {
 		width: 14.75rem;
 		border-inline-end: 1px solid var(--cs-divider);
 		border-bottom: 0;
-		padding-top: 0.75rem;
+		padding-top: 0.375rem;
 	}
 	.custom-settings-modal--admin [data-custom-settings] .custom-settings-nav {
 		width: 15.25rem;
@@ -140,6 +148,7 @@ html.dark .custom-settings-modal {
 	background-color: var(--cs-input-bg);
 	border-color: var(--cs-input-border);
 	height: 2.125rem;
+	margin: 1.0625rem 0.75rem 0.375rem;
 	border-radius: 0.625rem;
 }
 [data-custom-settings] .custom-settings-search input {
@@ -189,7 +198,6 @@ html.dark .custom-settings-modal {
 	opacity: 1;
 }
 
-/* Compact menu rhythm in wide admin mode so all 30+ sections remain scannable. */
 .custom-settings-modal--admin [data-custom-settings] #settings-tabs-container [role="tab"] {
 	height: 2.125rem;
 	padding: 0 0.625rem;
@@ -202,20 +210,28 @@ html.dark .custom-settings-modal {
 	height: 1rem;
 }
 
-/* Disable light/dark edge fade mismatch against custom rail color. */
-[data-custom-settings] .sidebar-bg-gradient-to-b,
+/* Smooth rail-colored scroll edge gradients so long admin menus never clip harshly. */
+[data-custom-settings] .sidebar-bg-gradient-to-b {
+	background: linear-gradient(to bottom, var(--cs-rail-bg) 15%, transparent);
+}
 [data-custom-settings] .sidebar-bg-gradient-to-t {
-	display: none;
+	background: linear-gradient(to top, var(--cs-rail-bg) 15%, transparent);
 }
 
-/* Theme toggle pinned at bottom of rail. */
+[data-custom-settings] .custom-settings-pinned-about {
+	margin: 0;
+	padding: 0.375rem 0.75rem;
+	border-top: 1px solid var(--cs-divider);
+}
+
+/* Theme toggle pinned at bottom of rail with iOS safe-area support. */
 [data-custom-settings] .custom-settings-theme-toggle {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.5rem;
 	flex-shrink: 0;
-	padding: 0.875rem 1rem 1rem;
+	padding: 0.875rem 1rem max(1rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)));
 	border-top: 1px solid var(--cs-divider);
 	font-size: 0.84375rem;
 	font-weight: 500;
@@ -226,6 +242,8 @@ html.dark .custom-settings-modal {
 	align-items: center;
 	gap: 0.625rem;
 	min-width: 0;
+	cursor: pointer;
+	user-select: none;
 }
 [data-custom-settings] .custom-settings-theme-icon {
 	width: 1.0625rem;
@@ -234,7 +252,7 @@ html.dark .custom-settings-modal {
 	flex-shrink: 0;
 }
 
-/* Mobile two-step sheet header and list chevrons. */
+/* Mobile two-step sheet header and RTL-aware list chevrons. */
 [data-custom-settings] .custom-settings-mobile-grabber {
 	width: 2.25rem;
 	height: 0.25rem;
@@ -248,7 +266,7 @@ html.dark .custom-settings-modal {
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.5rem;
-	padding: 0.625rem 1rem 0.75rem;
+	padding: 0.5rem 1rem 0.625rem;
 	border-bottom: 1px solid var(--cs-divider);
 }
 [data-custom-settings][data-mobile-step="list"] #settings-tabs-container .tabs {
@@ -271,17 +289,20 @@ html.dark .custom-settings-modal {
 	transform: rotate(45deg);
 	opacity: 0.75;
 }
+[data-custom-settings][data-mobile-step="list"]:dir(rtl) #settings-tabs-container [role="tab"]::after {
+	transform: rotate(-45deg);
+}
 [data-custom-settings][data-mobile-step="list"] #settings-tabs-container [role="tab"][aria-selected="true"] {
 	background-color: transparent;
 	font-weight: 500;
 }
 
-/* Right content header and close button. */
+/* Right content header and close button (optical center Y = 34px). */
 [data-custom-settings] .custom-settings-main {
 	background-color: var(--cs-bg);
 }
 [data-custom-settings] .custom-settings-header {
-	padding: 1.25rem 1.75rem 0.875rem;
+	padding: 1.125rem 1.75rem 0.875rem;
 }
 [data-custom-settings] .custom-settings-title {
 	margin: 0;
@@ -292,6 +313,7 @@ html.dark .custom-settings-modal {
 	color: var(--cs-text);
 }
 [data-custom-settings] .custom-settings-close-btn {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -311,7 +333,9 @@ html.dark .custom-settings-modal {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25rem;
-	padding: 0.375rem 0.5rem 0.375rem 0.125rem;
+	min-height: 2.75rem;
+	padding-block: 0.25rem;
+	padding-inline: 0.125rem 0.5rem;
 	border-radius: 0.5rem;
 	font-size: 0.875rem;
 	font-weight: 500;
@@ -321,13 +345,16 @@ html.dark .custom-settings-modal {
 [data-custom-settings] .custom-settings-back-btn:hover {
 	color: var(--cs-text);
 }
+[data-custom-settings]:dir(rtl) .custom-settings-back-btn svg {
+	transform: scaleX(-1);
+}
 
 @media (max-width: 767px) {
 	[data-custom-settings] .custom-settings-header {
 		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		grid-template-columns: minmax(2.75rem, auto) minmax(0, 1fr) minmax(2.75rem, auto);
 		align-items: center;
-		padding: 0.5rem 1rem 0.75rem;
+		padding: 0.25rem 0.875rem 0.5rem;
 		border-bottom: 1px solid var(--cs-divider);
 	}
 	[data-custom-settings] .custom-settings-header .custom-settings-back-btn {
@@ -341,33 +368,73 @@ html.dark .custom-settings-modal {
 	}
 	[data-custom-settings] .custom-settings-header .custom-settings-close-btn {
 		justify-self: end;
-		width: 1.875rem;
-		height: 1.875rem;
+		width: 2.25rem;
+		height: 2.25rem;
+	}
+	/* Expand touch hit target to 44x44px without inflating visual circle. */
+	[data-custom-settings] .custom-settings-close-btn::before {
+		content: "";
+		position: absolute;
+		inset: -0.25rem;
 	}
 }
 
-/* Scrollable body padding and Save footer bar. */
-[data-custom-settings] .custom-settings-body > * > .overflow-y-auto,
-[data-custom-settings] .custom-settings-body > .overflow-y-auto {
-	padding: 0.25rem 1.75rem 1.5rem;
+/* Scrollable body padding aligned with right edge of header X and footer Save. */
+[data-custom-settings] .custom-settings-body {
+	min-width: 0;
 }
-[data-custom-settings] .custom-settings-body > * > :not(.overflow-y-auto) {
-	padding: 0.875rem 1.75rem 1rem;
-	border-top: 1px solid var(--cs-divider);
-	background-color: var(--cs-bg);
+@media (min-width: 768px) {
+	[data-custom-settings] .custom-settings-body > * > .overflow-y-auto,
+	[data-custom-settings] .custom-settings-body > .overflow-y-auto {
+		scrollbar-gutter: stable;
+		padding: 0.25rem calc(1.75rem - 0.45rem) 1.5rem 1.75rem;
+	}
 }
 @media (max-width: 767px) {
 	[data-custom-settings] .custom-settings-body > * > .overflow-y-auto,
 	[data-custom-settings] .custom-settings-body > .overflow-y-auto {
 		padding: 0.75rem 1rem 1.25rem;
 	}
-	[data-custom-settings] .custom-settings-body > * > :not(.overflow-y-auto) {
-		padding: 0.75rem 1rem 1rem;
+}
+
+/* Exact footer bar for scrolling tabs (never matches main content of Models or CustomAbout). */
+[data-custom-settings] .custom-settings-body > :is(form, div) > .overflow-y-auto + div {
+	padding: 0.875rem 1.75rem 1rem;
+	border-top: 1px solid var(--cs-divider);
+	background-color: var(--cs-bg);
+}
+@media (max-width: 767px) {
+	[data-custom-settings] .custom-settings-body > :is(form, div) > .overflow-y-auto + div {
+		padding: 0.75rem 1rem max(1rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)));
 	}
 }
 
-/* Primary save buttons inside Settings tabs. */
-[data-custom-settings] .custom-settings-body form button[type="submit"] {
+/* Explicit layout for tabs without direct .overflow-y-auto child. */
+[data-custom-settings] [data-testid="custom-about"] {
+	height: 100%;
+	overflow-y: auto;
+	padding: 0.5rem 1.75rem 1.5rem;
+}
+[data-custom-settings] #tab-admin-models {
+	min-width: 0;
+}
+[data-custom-settings] #tab-admin-models > div > div.flex.min-h-0.flex-1 {
+	padding: 0.25rem 1.75rem 0;
+}
+[data-custom-settings] #tab-admin-models > div > div.flex.min-h-0.flex-1 > div.justify-end:last-child {
+	padding: 0.875rem 0 1rem;
+	border-top: 1px solid var(--cs-divider);
+	background-color: var(--cs-bg);
+}
+[data-custom-settings] #tab-admin-models > .overflow-y-auto,
+[data-custom-settings] #tab-admin-authentication > .overflow-y-auto {
+	overflow-x: auto;
+}
+
+/* Primary save buttons (covers form submits, Models type="button", UpdatePassword). */
+[data-custom-settings] .custom-settings-body form button[type="submit"],
+[data-custom-settings] #tab-admin-models > div > div.flex.min-h-0.flex-1 > div.justify-end:last-child > button,
+[data-custom-settings] section[data-setting-section] form > div button:not([type]) {
 	height: 2.25rem;
 	padding: 0 1.125rem;
 	border-radius: 0.625rem;
@@ -377,8 +444,14 @@ html.dark .custom-settings-modal {
 	font-weight: 500;
 	transition: background-color 120ms ease, opacity 120ms ease;
 }
-[data-custom-settings] .custom-settings-body form button[type="submit"]:hover:not(:disabled) {
+[data-custom-settings] .custom-settings-body form button[type="submit"]:hover:not(:disabled),
+[data-custom-settings] #tab-admin-models > div > div.flex.min-h-0.flex-1 > div.justify-end:last-child > button:hover:not(:disabled),
+[data-custom-settings] section[data-setting-section] form > div button:not([type]):hover:not(:disabled) {
 	background-color: var(--cs-accent-bg-hover);
+}
+[data-custom-settings] .custom-settings-body button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
 }
 
 /* Grouped rounded cards via explicit section marker. */
@@ -389,7 +462,9 @@ html.dark .custom-settings-modal {
 	margin-top: 0;
 }
 [data-custom-settings] #tab-notifications section[data-setting-section]:first-child > h3,
-[data-custom-settings] #tab-account section[data-setting-section]:first-child > h3 {
+[data-custom-settings] #tab-account section[data-setting-section]:first-child > h3,
+[data-custom-settings] #tab-shortcuts section[data-setting-section]:first-child > h3,
+[data-custom-settings] #tab-general section[data-setting-section]:only-child > h3 {
 	display: none;
 }
 [data-custom-settings] section[data-setting-section]:has(> div:empty) {
@@ -410,7 +485,7 @@ html.dark .custom-settings-modal {
 	gap: 0;
 }
 
-/* Rows and descriptions inside cards (no divider between a row and its <p> description). */
+/* Positive row/field dividers (no border between a row and its <p> description). */
 [data-custom-settings] section[data-setting-section] .group\/setting-row {
 	min-height: 3rem;
 	padding-block: 0.75rem;
@@ -421,11 +496,13 @@ html.dark .custom-settings-modal {
 	font-weight: 450;
 	color: var(--cs-text);
 }
-[data-custom-settings] section[data-setting-section] .group\/setting-row:has(+ p) {
+[data-custom-settings] section[data-setting-section] .group\/setting-row:has(+ p),
+[data-custom-settings] section[data-setting-section] form .group\/setting-row:has(+ p) {
 	padding-bottom: 0.1875rem;
 	min-height: 0;
 }
-[data-custom-settings] section[data-setting-section] .group\/setting-row + p {
+[data-custom-settings] section[data-setting-section] .group\/setting-row + p,
+[data-custom-settings] section[data-setting-section] form .group\/setting-row + p {
 	margin-top: 0;
 	padding-bottom: 0.8125rem;
 	font-size: 0.78125rem;
@@ -433,19 +510,26 @@ html.dark .custom-settings-modal {
 	color: var(--cs-text-subtle);
 }
 [data-custom-settings] section[data-setting-section] > div > .group\/setting-row:not(:first-child),
-[data-custom-settings] section[data-setting-section] > div > div:not(.group\/setting-row):not([role="list"]):not(.custom-settings-signout):not(.custom-settings-account-avatar):not(:first-child) {
+[data-custom-settings] section[data-setting-section] > div > div:has(> label):not(.group\/setting-row):not(:first-child),
+[data-custom-settings] section[data-setting-section] > div > details:not(:first-child) {
 	border-top: 1px solid var(--cs-divider);
 }
-[data-custom-settings] section[data-setting-section] > div > div:not(.group\/setting-row):not([role="list"]):not(.custom-settings-signout):not(.custom-settings-account-avatar) {
-	padding-block: 0.75rem;
+[data-custom-settings] section[data-setting-section] > div > div:has(> label):not(.group\/setting-row) {
+	padding-block: 0.6875rem;
 }
-[data-custom-settings] section[data-setting-section] > div > div > label {
-	font-size: 0.8125rem;
-	font-weight: 500;
-	color: var(--cs-text-muted);
+[data-custom-settings] section[data-setting-section] > div > div:has(> label) > label {
+	font-size: 0.875rem;
+	font-weight: 450;
+	color: var(--cs-text);
+}
+[data-custom-settings] section[data-setting-section] > div > div:has(> label) > p {
+	margin-top: 0.25rem;
+	font-size: 0.78125rem;
+	line-height: 1.4;
+	color: var(--cs-text-subtle);
 }
 
-/* Shortcuts rows inside cards. */
+/* Shortcuts cards, kbd capsules, and hiding IDE/developer shortcuts for tech_ui-restricted users. */
 [data-custom-settings] section[data-setting-section] [role="list"] {
 	gap: 0;
 }
@@ -456,13 +540,95 @@ html.dark .custom-settings-modal {
 [data-custom-settings] section[data-setting-section] [role="listitem"] + [role="listitem"] {
 	border-top: 1px solid var(--cs-divider);
 }
+[data-custom-settings] #tab-shortcuts [role="listitem"] span.rounded-full {
+	background-color: var(--cs-kbd-bg);
+	border: 1px solid var(--cs-kbd-border);
+	border-radius: 0.375rem;
+	padding: 0.1875rem 0.4375rem;
+	font-size: 0.75rem;
+	font-weight: 500;
+	color: var(--cs-text);
+}
+html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="user"] #tab-shortcuts [role="listitem"]:has(
+	#shortcut-binding-voiceNote,
+	#shortcut-binding-quickOpen,
+	#shortcut-binding-openFiles,
+	#shortcut-binding-openDesktop,
+	#shortcut-binding-openGit,
+	#shortcut-binding-newChatTab,
+	#shortcut-binding-openComments,
+	#shortcut-binding-newFile,
+	#shortcut-binding-newTerminal,
+	#shortcut-binding-newBrowser,
+	#shortcut-binding-closeTab,
+	#shortcut-binding-nextTab,
+	#shortcut-binding-prevTab,
+	#shortcut-binding-toggleSplit,
+	#shortcut-binding-toggleControls,
+	#shortcut-binding-toggleDictation,
+	#shortcut-binding-talkToModel
+) {
+	display: none;
+}
+/* Remove stray top divider on the first visible shortcut item after hidden IDE items. */
+html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="user"] #tab-shortcuts section[data-setting-section]:has([role="listitem"]) {
+	display: block;
+}
+html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="user"] #tab-shortcuts [role="listitem"]:first-child {
+	border-top: 0;
+}
+html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="user"] #tab-shortcuts [role="listitem"]:nth-child(n) {
+	border-top: 0;
+}
+html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="user"] #tab-shortcuts [role="listitem"]:not(:has(
+	#shortcut-binding-voiceNote,
+	#shortcut-binding-quickOpen,
+	#shortcut-binding-openFiles,
+	#shortcut-binding-openDesktop,
+	#shortcut-binding-openGit,
+	#shortcut-binding-newChatTab,
+	#shortcut-binding-openComments,
+	#shortcut-binding-newFile,
+	#shortcut-binding-newTerminal,
+	#shortcut-binding-newBrowser,
+	#shortcut-binding-closeTab,
+	#shortcut-binding-nextTab,
+	#shortcut-binding-prevTab,
+	#shortcut-binding-toggleSplit,
+	#shortcut-binding-toggleControls,
+	#shortcut-binding-toggleDictation,
+	#shortcut-binding-talkToModel
+)) ~ [role="listitem"]:not(:has(
+	#shortcut-binding-voiceNote,
+	#shortcut-binding-quickOpen,
+	#shortcut-binding-openFiles,
+	#shortcut-binding-openDesktop,
+	#shortcut-binding-openGit,
+	#shortcut-binding-newChatTab,
+	#shortcut-binding-openComments,
+	#shortcut-binding-newFile,
+	#shortcut-binding-newTerminal,
+	#shortcut-binding-newBrowser,
+	#shortcut-binding-closeTab,
+	#shortcut-binding-nextTab,
+	#shortcut-binding-prevTab,
+	#shortcut-binding-toggleSplit,
+	#shortcut-binding-toggleControls,
+	#shortcut-binding-toggleDictation,
+	#shortcut-binding-talkToModel
+)) {
+	border-top: 1px solid var(--cs-divider);
+}
 
-/* Account avatar & session sign-out card. */
+/* Account avatar, admin banner, session sign-out card & danger card. */
 [data-custom-settings] .custom-settings-account-avatar {
 	padding-block: 0.875rem 0.5rem;
 }
 [data-custom-settings] .custom-settings-account-avatar > div {
 	margin-bottom: 0;
+}
+[data-custom-settings] .custom-settings-account-banner {
+	padding-block: 0.75rem 0.5rem;
 }
 [data-custom-settings] section[data-setting-session] > div {
 	padding: 1rem 1.125rem;
@@ -495,7 +661,6 @@ html.dark .custom-settings-modal {
 	background-color: var(--cs-soft-btn-hover);
 }
 
-/* Danger card (Delete All Chats). */
 [data-custom-settings] section[data-setting-danger] > h3 {
 	color: var(--cs-danger-text);
 }
@@ -507,7 +672,7 @@ html.dark .custom-settings-modal {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	height: 2rem;
+	height: 2.125rem;
 	padding: 0 0.875rem;
 	border-radius: 0.5rem;
 	background-color: var(--cs-danger-btn-bg);
@@ -521,9 +686,9 @@ html.dark .custom-settings-modal {
 	background-color: var(--cs-danger-btn-hover);
 }
 
-/* Neutral action buttons inside DataControls / Account cards (exclude icon-only buttons). */
+/* Neutral action buttons & icon-only buttons (excluding SensitiveInput eye toggle). */
 [data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):not(:has(> svg:only-child)) {
-	height: 2rem;
+	height: 2.125rem;
 	padding: 0 0.75rem;
 	border-radius: 0.5rem;
 	background-color: var(--cs-soft-btn-bg);
@@ -532,15 +697,15 @@ html.dark .custom-settings-modal {
 	font-weight: 500;
 	transition: background-color 120ms ease;
 }
-[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):not(:has(> svg:only-child)):hover {
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):not(:has(> svg:only-child)):hover:not(:disabled) {
 	background-color: var(--cs-soft-btn-hover);
 }
-[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:has(> svg:only-child) {
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:has(> svg:only-child):not(.relative:has(> input) > button) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 2.125rem;
-	height: 2.125rem;
+	width: 2.25rem;
+	height: 2.25rem;
 	padding: 0;
 	flex-shrink: 0;
 	border-radius: 0.5rem;
@@ -549,22 +714,25 @@ html.dark .custom-settings-modal {
 	color: var(--cs-text-muted);
 	transition: background-color 120ms ease, color 120ms ease;
 }
-[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:has(> svg:only-child):hover {
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:has(> svg:only-child):not(.relative:has(> input) > button):hover:not(:disabled) {
 	background-color: var(--cs-soft-btn-hover);
 	color: var(--cs-text);
 }
 
-/* Form controls inside Settings. */
+/* Unified 36px form controls; native <select> keeps app.css arrow and natural width. */
 [data-custom-settings] select {
-	height: 2.125rem;
-	min-width: 9.5rem;
+	height: 2.25rem;
 	border-radius: 0.5rem;
 	border: 1px solid var(--cs-input-border);
+	background-color: var(--cs-input-bg);
 	color: var(--cs-text);
 	font-size: 0.84375rem;
 	padding-inline: 0.6875rem 2rem;
 }
-[data-custom-settings] section[data-setting-section] input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([data-settings-search]) {
+[data-custom-settings] .relative > select:has(+ svg) {
+	min-width: 9.5rem;
+}
+[data-custom-settings] section[data-setting-section] input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([data-settings-search]):not(.password):not([class*="bg-transparent"]) {
 	height: 2.25rem;
 	border-radius: 0.5rem;
 	border: 1px solid var(--cs-input-border);
@@ -573,13 +741,48 @@ html.dark .custom-settings-modal {
 	font-size: 0.84375rem;
 	padding-inline: 0.75rem;
 }
-[data-custom-settings] select:focus,
-[data-custom-settings] section[data-setting-section] input:focus {
-	border-color: var(--cs-input-focus);
+/* SensitiveInput outer wrapper styled cleanly without double border on inner input. */
+[data-custom-settings] section[data-setting-section] div.relative.h-7:has(> input) {
+	height: 2.25rem;
+	border-radius: 0.5rem;
+	border: 1px solid var(--cs-input-border);
+	background-color: var(--cs-input-bg);
+	padding-inline: 0.75rem 0.5rem;
+}
+[data-custom-settings] section[data-setting-section] div.relative.h-7:has(> input) > input {
+	font-size: 0.84375rem;
+	color: var(--cs-text);
+	border: 0;
+	background-color: transparent;
 	outline: none;
 }
+[data-custom-settings] select:disabled,
+[data-custom-settings] section[data-setting-section] input:disabled,
+[data-custom-settings] section[data-setting-section] div.relative.h-7:has(> input:disabled) {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
 
-/* Larger, clearer toggle switches matching Strizh rhythm. */
+/* WCAG 2.2 accessible focus-visible rings. */
+[data-custom-settings] select:focus:not(:focus-visible),
+[data-custom-settings] section[data-setting-section] input:focus:not(:focus-visible) {
+	outline: none;
+}
+[data-custom-settings] select:focus-visible,
+[data-custom-settings] section[data-setting-section] input:not([class*="bg-transparent"]):not(.password):focus-visible,
+[data-custom-settings] section[data-setting-section] textarea:focus-visible,
+[data-custom-settings] section[data-setting-section] div.relative.h-7:has(> input:focus-visible) {
+	border-color: var(--cs-text);
+	box-shadow: 0 0 0 3px var(--cs-focus-ring);
+	outline: none;
+}
+[data-custom-settings] button:focus-visible,
+[data-custom-settings] [role="tab"]:focus-visible {
+	outline: 2px solid var(--cs-text);
+	outline-offset: 2px;
+}
+
+/* Switches matching Strizh rhythm. */
 [data-custom-settings] button[role="switch"] {
 	width: 2.25rem;
 	height: 1.25rem;
@@ -655,14 +858,24 @@ html.dark .custom-settings-modal {
 	border-top: 1px solid var(--cs-divider);
 }
 
-/* Admin models/analytics safety inside 1140 px modal. */
-[data-custom-settings] .custom-settings-body {
-	min-width: 0;
+/* Prevent iOS Safari auto-zoom on inputs/selects (< 16px) and enlarge touch height. */
+@media (max-width: 767px) {
+	[data-custom-settings] select,
+	[data-custom-settings] section[data-setting-section] input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not(.password):not([class*="bg-transparent"]),
+	[data-custom-settings] section[data-setting-section] div.relative.h-7:has(> input),
+	[data-custom-settings] section[data-setting-section] div.relative.h-7:has(> input) > input {
+		height: 2.5rem;
+		font-size: 1rem;
+	}
+	[data-custom-settings] section[data-setting-section] textarea {
+		font-size: 1rem;
+	}
 }
-[data-custom-settings] #tab-admin-models {
-	min-width: 0;
-}
-[data-custom-settings] #tab-admin-models > .overflow-y-auto,
-[data-custom-settings] #tab-admin-authentication > .overflow-y-auto {
-	overflow-x: auto;
+
+/* Respect reduced motion preference. */
+@media (prefers-reduced-motion: reduce) {
+	.custom-settings-modal,
+	[data-custom-settings] * {
+		transition: none !important;
+	}
 }

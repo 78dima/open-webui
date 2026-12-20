@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('SettingsDesign renders cards, safe row dividers, danger card and user-only color picker hiding', async ({
+test('SettingsDesign renders cards, safe row dividers, unified labels, SensitiveInput, select scoping and focus ring', async ({
 	page
 }) => {
 	await page.goto('/?settings-design');
@@ -39,16 +39,63 @@ test('SettingsDesign renders cards, safe row dividers, danger card and user-only
 	await expect(colorRow).toBeHidden();
 	await page.evaluate(() => (window as any).setHarnessRole('admin'));
 	await expect(colorRow).toBeVisible();
+
+	// UserSettingField label font-size matches UserSettingRow label font-size (14px).
+	const rowLabelSize = await page
+		.locator('section[data-setting-section] .group\\/setting-row > label')
+		.first()
+		.evaluate((el) => getComputedStyle(el).fontSize);
+	const fieldLabelSize = await page
+		.locator('section[data-setting-section] > div > div:has(> label):not(.group\\/setting-row) > label')
+		.first()
+		.evaluate((el) => getComputedStyle(el).fontSize);
+	expect(fieldLabelSize).toBe(rowLabelSize);
+	expect(fieldLabelSize).toBe('14px');
+
+	// SensitiveInput outer wrapper is 36px while inner bg-transparent input has no nested border.
+	const wrapHeight = await page
+		.getByTestId('sensitive-wrap')
+		.evaluate((el) => getComputedStyle(el).height);
+	const innerBorder = await page
+		.getByTestId('sensitive-input')
+		.evaluate((el) => getComputedStyle(el).borderTopWidth);
+	expect(wrapHeight).toBe('36px');
+	expect(innerBorder).toBe('0px');
+
+	// SettingsSelect has 9.5rem (152px) min-width; plain native select keeps auto/0px min-width.
+	const settingsSelectMinW = await page
+		.locator('[data-testid="settings-select-wrap"] > select')
+		.evaluate((el) => getComputedStyle(el).minWidth);
+	const plainSelectMinW = await page
+		.getByTestId('plain-select')
+		.evaluate((el) => getComputedStyle(el).minWidth);
+	expect(settingsSelectMinW).toBe('152px');
+	expect(['0px', 'auto']).toContain(plainSelectMinW);
+
+	// Keyboard focus-visible produces a non-none boxShadow ring on input.
+	await page.getByTestId('plain-input').focus();
+	await page.keyboard.press('Tab');
+	await page.keyboard.press('Shift+Tab');
+	const focusShadow = await page
+		.getByTestId('plain-input')
+		.evaluate((el) => getComputedStyle(el).boxShadow);
+	expect(focusShadow).not.toBe('none');
 });
 
-test('SettingsThemeToggle switches html.dark and updates theme store', async ({ page }) => {
+test('SettingsThemeToggle label and switch toggle html.dark and update theme store', async ({
+	page
+}) => {
 	await page.goto('/?settings-design');
 	const sw = page.locator('[data-testid="settings-theme-toggle"] button[role="switch"]');
+	const label = page.locator('.custom-settings-theme-label');
 	await expect(sw).toBeVisible();
 	await expect(sw).toHaveAttribute('data-state', 'unchecked');
 
-	await sw.click();
-	await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
+	// Clicking the text label toggles the theme switch.
+	await label.click();
+	await expect
+		.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+		.toBe(true);
 	await expect.poll(() => page.evaluate(() => (window as any).getTheme())).toBe('dark');
 	const darkCardBg = await page
 		.locator('section[data-setting-section] > div')
@@ -57,6 +104,8 @@ test('SettingsThemeToggle switches html.dark and updates theme store', async ({ 
 	expect(darkCardBg).toBe('rgb(32, 34, 44)');
 
 	await sw.click();
-	await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(false);
+	await expect
+		.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+		.toBe(false);
 	await expect.poll(() => page.evaluate(() => (window as any).getTheme())).toBe('light');
 });

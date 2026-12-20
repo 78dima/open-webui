@@ -15,7 +15,14 @@
       "Connect external apps to Open WebUI.": "Подключите внешние приложения к {name}.",
       "Open WebUI version": "Версия {name}",
       "Open WebUI can use tools provided by any OpenAPI server.": "{name} может использовать инструменты любого сервера OpenAPI.",
-      "Made by Open WebUI Community": "Создано сообществом"
+      "Made by Open WebUI Community": "Создано сообществом",
+      "Email": "Email",
+      "Dark theme": "Тёмная тема",
+      "Danger Zone": "Опасная зона",
+      "Sign out of account": "Выйти из аккаунта",
+      "End the current session. You will need to sign in again.": "Завершите текущую сессию. Для повторного входа потребуется авторизация.",
+      "Delete All": "Удалить все",
+      "settings.personal.dataControls.deleteAllChats.label": "Удалить все чаты"
     },
     "licenses": "Лицензии и уведомления об авторских правах"
   },

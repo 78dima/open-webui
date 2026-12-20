@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
 	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide technical fields for user role
-	import customRu from '$lib/custom/locales/ru-RU.json'; // ai-dvokat: account labels
 	import {
 		canEditParameters,
 		canEditSystemPrompt as allowSystemPrompt,
@@ -428,18 +427,20 @@
 					/>
 				</div>
 			{:else}
-				<UserProfileBanner bind:src={bannerUrl} bind:file={bannerFile}>
-					<UserProfileImage
-						bind:profileImageUrl
-						user={$user}
-						variant="account"
-						displayName={$user?.name}
-					/>
-				</UserProfileBanner>
+				<div class="custom-settings-account-banner">
+					<UserProfileBanner bind:src={bannerUrl} bind:file={bannerFile}>
+						<UserProfileImage
+							bind:profileImageUrl
+							user={$user}
+							variant="account"
+							displayName={$user?.name}
+						/>
+					</UserProfileBanner>
+				</div>
 			{/if}
 
 			{#if $user?.email}
-				<UserSettingRow label={customRu.settings.email}>
+				<UserSettingRow label={$i18n.t('Email')}>
 					<span class="text-[0.8125rem] text-base-600 dark:text-base-300 select-all" data-testid="account-email">{$user.email}</span>
 				</UserSettingRow>
 			{/if}
@@ -763,14 +764,16 @@
 		<!-- ai-dvokat: session sign-out card -->
 		<UserSettingSection data-setting-session>
 			<div class="custom-settings-signout">
-				<p class="custom-settings-signout-hint">{customRu.settings.signOutHint}</p>
+				<p class="custom-settings-signout-hint">
+					{$i18n.t('End the current session. You will need to sign in again.')}
+				</p>
 				<button
 					type="button"
 					class="custom-settings-signout-btn"
 					data-testid="settings-signout-button"
 					on:click={signOutHandler}
 				>
-					{customRu.settings.signOut}
+					{$i18n.t('Sign out of account')}
 				</button>
 			</div>
 		</UserSettingSection>

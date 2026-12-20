@@ -3,7 +3,6 @@
 	import { hideSettingsTab } from '$lib/custom/visibility'; // ai-dvokat: gated user presentation
 	import CustomAbout from '$lib/components/custom/About.svelte'; // ai-dvokat: opt-in About
 	import SettingsThemeToggle from '$lib/components/custom/SettingsThemeToggle.svelte'; // ai-dvokat: footer theme toggle
-	import customRu from '$lib/custom/locales/ru-RU.json'; // ai-dvokat: settings labels
 	import { canUseNotificationTargets } from '$lib/utils/settings-access';
 	import { CONTROL_LABELS } from '$lib/utils/ui-visibility';
 	import english from '$lib/i18n/locales/en-US/translation.json';
@@ -670,6 +669,7 @@
 
 	// bound to the open admin page; true while it has unsaved changes
 	let dirty = false;
+	let tabResetKey = 0; // ai-dvokat: remount discarded mobile tab
 	$: if (!modalShow) dirty = false;
 	const canLeave = () => !dirty || window.confirm($i18n.t('Discard unsaved changes?'));
 	const close = () => {
@@ -679,16 +679,38 @@
 		if (willUnload && dirty) cancel();
 	});
 
+	const focusMobileBack = async () => {
+		await tick();
+		if ($mobile) {
+			document.querySelector<HTMLElement>('[data-testid="settings-mobile-back"]')?.focus();
+		}
+	};
+
+	const handleMobileBack = async () => {
+		if (!canLeave()) return;
+		if (dirty) {
+			dirty = false;
+			tabResetKey += 1;
+		}
+		mobileStep = 'list';
+		await tick();
+		document
+			.querySelector<HTMLElement>('#settings-tabs-container [role="tab"][aria-selected="true"]')
+			?.focus();
+	};
+
 	const selectTab = (id: string) => {
 		if (!availableSettings.some((tab) => tab.id === id)) return;
 		if (id === selectedTab) {
 			mobileStep = 'detail';
+			void focusMobileBack();
 			return;
 		}
 		if (!canLeave()) return;
 		dirty = false;
 		selectedTab = id;
 		mobileStep = 'detail';
+		void focusMobileBack();
 	};
 
 	const toggleSearch = async () => {
@@ -803,11 +825,41 @@
 	let tabsElement: HTMLElement;
 	let tabsFadeTop = false;
 	let tabsFadeBottom = false;
+	const syncTabIndexes = () => {
+		if (!browser) return;
+		document
+			.querySelectorAll<HTMLElement>('#settings-tabs-container [role="tab"]')
+			.forEach((el) => {
+				el.tabIndex = $mobile || el.getAttribute('aria-selected') === 'true' ? 0 : -1;
+			});
+	};
+
+	const tabsKeydown = (event: KeyboardEvent) => {
+		if ($mobile) return;
+		if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+		const target = event.target as HTMLElement | null;
+		if (!target?.matches('[role="tab"]')) return;
+		const tabs = Array.from(
+			document.querySelectorAll<HTMLElement>('#settings-tabs-container [role="tab"]')
+		).filter((el) => el.offsetParent !== null);
+		if (!tabs.length) return;
+		const currentIdx = tabs.indexOf(target);
+		let nextIdx = currentIdx;
+		if (event.key === 'ArrowDown') nextIdx = (currentIdx + 1) % tabs.length;
+		else if (event.key === 'ArrowUp') nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
+		else if (event.key === 'Home') nextIdx = 0;
+		else if (event.key === 'End') nextIdx = tabs.length - 1;
+		event.preventDefault();
+		tabs[nextIdx].focus();
+		tabs[nextIdx].click();
+	};
+
 	const updateTabsFade = () => {
 		if (!tabsElement) return;
 		tabsFadeTop = tabsElement.scrollTop > 0;
 		tabsFadeBottom =
 			Math.ceil(tabsElement.scrollTop + tabsElement.clientHeight) < tabsElement.scrollHeight;
+		syncTabIndexes();
 	};
 	$: if (tabsElement && modalShow && filteredSettings && legacyTabsOpen !== undefined) {
 		tick().then(updateTabsFade);
@@ -820,10 +872,18 @@
 		}
 
 		await tick();
+		syncTabIndexes();
 		const tabElement = document.querySelector<HTMLElement>(
 			'#settings-tabs-container [role="tab"][aria-selected="true"]'
 		);
-		tabElement?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+		const reduced =
+			typeof window.matchMedia === 'function' &&
+			window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		tabElement?.scrollIntoView({
+			behavior: reduced ? 'auto' : 'smooth',
+			block: 'nearest',
+			inline: 'start'
+		});
 	};
 
 	$: if ($user?.role !== 'admin' && isAdminTab(selectedTab)) {
@@ -914,7 +974,7 @@
 					<button
 						type="button"
 						class="custom-settings-close-btn"
-						aria-label={customRu.settings.close}
+						aria-label={$i18n.t('Close')}
 						on:click={close}
 					>
 						<XMark className="size-4" strokeWidth="2" />
@@ -955,6 +1015,7 @@
 			<div
 				bind:this={tabsElement}
 				on:scroll={updateTabsFade}
+				on:keydown={tabsKeydown}
 				class="tabs scrollbar-none flex min-w-0 flex-1 min-h-0 flex-col overflow-x-hidden overflow-y-auto px-2.5 py-2 gap-0.5"
 			>
 				{#if listedPersonalSettings.length > 0}
@@ -1196,7 +1257,12 @@
 		</div>
 
 		{#if pinnedAbout}
-			<div role="tablist" aria-label={$i18n.t('Data')} class="shrink-0 mx-2.5 mb-1">
+			<div
+				role="tablist"
+				aria-label={$i18n.t('Data')}
+				class="custom-settings-pinned-about shrink-0"
+				on:keydown={tabsKeydown}
+			>
 				<button
 					role="tab"
 					aria-controls="tab-about"
@@ -1259,12 +1325,7 @@
 					type="button"
 					class="custom-settings-back-btn"
 					data-testid="settings-mobile-back"
-					on:click={() => {
-						if (canLeave()) {
-							dirty = false;
-							mobileStep = 'list';
-						}
-					}}
+					on:click={handleMobileBack}
 				>
 					<ChevronLeft className="size-4" strokeWidth="2" />
 					<span>{$i18n.t('Settings')}</span>
@@ -1275,16 +1336,18 @@
 				type="button"
 				class="custom-settings-close-btn"
 				data-testid="settings-close-button"
-				aria-label={customRu.settings.close}
+				aria-label={$i18n.t('Close')}
 				on:click={close}
 			>
 				<XMark className="size-4" strokeWidth="2" />
 			</button>
 		</header>
 		<div
+			role="tabpanel"
 			class="custom-settings-body flex-1 min-h-0 overflow-hidden"
 			id={isAdminTab(selectedTab) ? adminTabPanelId(selectedTab) : undefined}
 		>
+			{#key tabResetKey}
 			{#if selectedTab === 'general'}
 				{#await import('./Settings/General.svelte') then { default: General }}
 					<General
@@ -1489,6 +1552,7 @@
 					/>
 				{/await}
 			{/if}
+			{/key}
 		</div>
 	</div>
 	</div>

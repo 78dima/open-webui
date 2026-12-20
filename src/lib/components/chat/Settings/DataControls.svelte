@@ -6,7 +6,6 @@
 
 	import { chatId, config, user, visibleControls } from '$lib/stores';
 	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide Shared Chats when disabled for user role
-	import customRu from '$lib/custom/locales/ru-RU.json'; // ai-dvokat: settings labels
 	import { refreshSidebar } from '$lib/stores/chatList';
 
 	import { archiveAllChats, deleteAllChats, getAllChats, importChats } from '$lib/apis/chats';
@@ -268,7 +267,7 @@
 
 		{#if canManageChats({ user: $user, config: null }, 'delete')}
 			<!-- ai-dvokat: isolate destructive action in its own danger card -->
-			<UserSettingSection data-setting-danger title={customRu.settings.dangerZone}>
+			<UserSettingSection data-setting-danger title={$i18n.t('Danger Zone')}>
 				<UserSettingRow
 					let:labelId
 					label={$i18n.t('settings.personal.dataControls.deleteAllChats.label')}

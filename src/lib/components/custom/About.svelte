@@ -3,7 +3,7 @@
  import { brandName, BRAND_LOGO } from '$lib/custom/brand';
  import ru from '$lib/custom/locales/ru-RU.json';
 </script>
-<section data-testid="custom-about" class="text-sm space-y-4">
+<section id="tab-about" data-testid="custom-about" class="text-sm space-y-4">
  <h2>{ru.brand.about}</h2>
  <img src={BRAND_LOGO} alt="" width="64" height="64" class="bg-white rounded-lg" />
  <p>{brandName($config?.custom_ui, $config?.name)}</p>
