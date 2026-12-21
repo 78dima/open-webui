@@ -60,6 +60,8 @@
 	import { loadKeybindings, matchKeybinding, Shortcut } from '$lib/shortcuts';
 	import { canUseTemporaryChats } from '$lib/utils/settings-access';
 	import { parseSettingsPath, settingsPath } from '$lib/utils/settings-routes';
+	import { readCustomUI } from '$lib/custom/config'; // ai-dvokat: disable changelog modal when brand.community is false
+	import { hideSettingsTab } from '$lib/custom/visibility'; // ai-dvokat: block direct ?settings=about URLs for user role
 
 	const i18n = getContext('i18n');
 	const getUserSettings = getContext<(token: string) => Promise<any>>('getUserSettings');
@@ -218,7 +220,8 @@
 		handledSettingsUrl = urlKey;
 
 		const tab =
-			requestedSettings.startsWith('admin:') && $user?.role !== 'admin'
+			(requestedSettings.startsWith('admin:') && $user?.role !== 'admin') ||
+			hideSettingsTab(requestedSettings, $config?.custom_ui, $user?.role)
 				? 'general'
 				: requestedSettings;
 		const itemId = $page.url.searchParams.get('item');
@@ -480,7 +483,11 @@
 		};
 		setupKeyboardShortcuts();
 
-		if ($user?.role === 'admin' && ($settings?.showChangelog ?? true)) {
+		if (
+			readCustomUI($config?.custom_ui).brand?.community !== false &&
+			$user?.role === 'admin' &&
+			($settings?.showChangelog ?? true)
+		) {
 			showChangelog.set($settings?.version !== $config.version);
 		}
 
@@ -551,20 +558,22 @@
 </script>
 
 <SettingsModal bind:show={$showSettings} onTabChange={syncSettingsUrl} />
-<ChangelogModal bind:show={$showChangelog} />
-<UserProfileModal bind:userId={profileUserId} />
-
-{#if WEBUI_BUILD_CHANNEL === 'main' && version && compareVersion(version.latest, version.current) && ($settings?.showUpdateToast ?? true)}
-	<div class=" absolute bottom-8 end-8 z-50" in:fade={{ duration: 100 }}>
-		<UpdateInfoToast
-			{version}
-			on:close={() => {
-				localStorage.setItem('dismissedUpdateToast', Date.now().toString());
-				version = null;
-			}}
-		/>
-	</div>
+{#if $user?.role === 'admin' && readCustomUI($config?.custom_ui).brand?.community !== false}
+	<!-- ai-dvokat: hide upstream changelog and update toast when community branding is off -->
+	<ChangelogModal bind:show={$showChangelog} />
+	{#if WEBUI_BUILD_CHANNEL === 'main' && version && compareVersion(version.latest, version.current) && ($settings?.showUpdateToast ?? true)}
+		<div class=" absolute bottom-8 end-8 z-50" in:fade={{ duration: 100 }}>
+			<UpdateInfoToast
+				{version}
+				on:close={() => {
+					localStorage.setItem('dismissedUpdateToast', Date.now().toString());
+					version = null;
+				}}
+			/>
+		</div>
+	{/if}
 {/if}
+<UserProfileModal bind:userId={profileUserId} />
 
 {#if $user}
 	<div class="app relative">

@@ -9,7 +9,13 @@
 
 	setContext('i18n', writable({ t: (s: string) => s }));
 	export let role: 'user' | 'admin' = 'user';
-	(window as any).setHarnessRole = (next: 'user' | 'admin') => (role = next);
+	(window as any).setHarnessRole = (next: 'user' | 'admin') => {
+		role = next;
+		document.documentElement.toggleAttribute('data-custom-community-hidden', next === 'user');
+		if (next === 'user') document.documentElement.setAttribute('data-custom-hide', 'tech_ui');
+		else document.documentElement.removeAttribute('data-custom-hide');
+	};
+	(window as any).setHarnessRole(role);
 	(window as any).getTheme = () => {
 		let val = '';
 		const unsub = theme.subscribe((v) => (val = v));
@@ -66,6 +72,23 @@
 							<button type="button" class="custom-settings-danger-btn">Удалить</button>
 						</UserSettingRow>
 					</UserSettingSection>
+
+					<div data-testid="translate-cta">
+						Couldn't find your language?
+						<a href="https://docs.openwebui.com/contributing#translate-the-ui">Help us translate!</a>
+					</div>
+
+					<div class="custom-settings-account-avatar">
+						<div class="flex flex-wrap items-center gap-2">
+							<button type="button">Upload Photo</button>
+							<span>·</span>
+							<button type="button">Remove</button>
+							<span>·</span>
+							<button type="button">Initials</button>
+							<span data-testid="gravatar-sep">·</span>
+							<button type="button" data-testid="gravatar-btn">Gravatar</button>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>

@@ -825,6 +825,11 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	display: none;
 }
 
+/* Hide technical Gravatar lookup button and its preceding dot separator for user role. */
+html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="user"] .custom-settings-account-avatar .flex-wrap > :is(span:nth-last-child(2), button:last-child) {
+	display: none;
+}
+
 /* ArchivedChats search box, action button, empty state, and rounded table card. */
 [data-custom-settings] #tab-archived-chats .sticky {
 	background-color: var(--cs-bg);

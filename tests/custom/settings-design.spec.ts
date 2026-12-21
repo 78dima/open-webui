@@ -34,11 +34,20 @@ test('SettingsDesign renders cards, safe row dividers, unified labels, Sensitive
 		.evaluate((el) => getComputedStyle(el).backgroundColor);
 	expect(dangerBg).toBe('rgb(255, 249, 249)');
 
-	// Manual color picker row is hidden for user role and restored for admin role.
+	// Manual color picker row, translate CTA and Gravatar button are hidden for user role and restored for admin role.
 	const colorRow = page.locator('#tab-general .group\\/setting-row:has(input[type="color"])');
+	const translateCta = page.getByTestId('translate-cta');
+	const gravatarBtn = page.getByTestId('gravatar-btn');
+	const gravatarSep = page.getByTestId('gravatar-sep');
 	await expect(colorRow).toBeHidden();
+	await expect(translateCta).toBeHidden();
+	await expect(gravatarBtn).toBeHidden();
+	await expect(gravatarSep).toBeHidden();
 	await page.evaluate(() => (window as any).setHarnessRole('admin'));
 	await expect(colorRow).toBeVisible();
+	await expect(translateCta).toBeVisible();
+	await expect(gravatarBtn).toBeVisible();
+	await expect(gravatarSep).toBeVisible();
 
 	// UserSettingField label font-size matches UserSettingRow label font-size (14px).
 	const rowLabelSize = await page

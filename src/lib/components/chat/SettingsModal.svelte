@@ -1418,7 +1418,7 @@
 						}}
 					/>
 				{/await}
-			{:else if selectedTab === 'about'}
+			{:else if selectedTab === 'about' && !hideSettingsTab('about', $config?.custom_ui, $user?.role)}
 				{#if $config?.custom_ui?.brand?.about === true}
 					<CustomAbout />
 				{:else}

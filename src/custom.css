@@ -12,7 +12,8 @@
 
 /* ai-dvokat: opt-in community links; no upstream deletion or theme changes. */
 html[data-custom-community-hidden] a[href^="https://openwebui.com"],
-html[data-custom-community-hidden] a[href^="https://docs.openwebui.com"] { display: none !important; }
+html[data-custom-community-hidden] a[href^="https://docs.openwebui.com"],
+html[data-custom-community-hidden] #tab-general div:has(> a[href^="https://docs.openwebui.com"]) { display: none !important; }
 
 /* ai-dvokat: disable upstream promotional destinations, including admin/help links. */
 html[data-custom-community-hidden] a[href*="github.com/open-webui"],
