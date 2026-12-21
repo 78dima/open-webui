@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
+	import { plainToolStatus } from '$lib/custom/toolStatus'; // ai-dvokat: hide raw OutputEditView for user role
 	import EditPencilIcon from '$lib/components/layout/Sidebar/icons/EditPencil.svelte';
 	import CopyIcon from '$lib/components/layout/Sidebar/icons/Copy.svelte';
 	import TrashIcon from '$lib/components/layout/Sidebar/icons/Trash.svelte';
@@ -1180,7 +1181,7 @@
 
 							{#if message.done}
 								{#if !readOnly}
-									{#if $user?.role === 'user' ? ($user?.permissions?.chat?.edit ?? true) : true}
+									{#if !plainToolStatus($config?.custom_ui, $user?.role) && ($user?.role === 'user' ? ($user?.permissions?.chat?.edit ?? true) : true)}
 										<Tooltip content={$i18n.t('Edit')} placement="bottom">
 											<button
 												aria-label={$i18n.t('Edit')}

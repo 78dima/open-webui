@@ -418,6 +418,9 @@ html.dark.high-contrast .custom-settings-modal {
 [data-custom-settings] #tab-admin-models {
 	min-width: 0;
 }
+[data-custom-settings] #tab-admin-models > div > div.shrink-0:first-child {
+	padding: 0.75rem 1.75rem 0;
+}
 [data-custom-settings] #tab-admin-models > div > div.flex.min-h-0.flex-1 {
 	padding: 0.25rem 1.75rem 0;
 }
@@ -431,8 +434,9 @@ html.dark.high-contrast .custom-settings-modal {
 	overflow-x: auto;
 }
 
-/* Primary save buttons (covers form submits, Models type="button", UpdatePassword). */
+/* Primary save buttons (covers form submits, external form=, Models type="button", UpdatePassword). */
 [data-custom-settings] .custom-settings-body form button[type="submit"],
+[data-custom-settings] .custom-settings-body button[type="submit"][form],
 [data-custom-settings] #tab-admin-models > div > div.flex.min-h-0.flex-1 > div.justify-end:last-child > button,
 [data-custom-settings] section[data-setting-section] form > div button:not([type]) {
 	height: 2.25rem;
@@ -445,6 +449,7 @@ html.dark.high-contrast .custom-settings-modal {
 	transition: background-color 120ms ease, opacity 120ms ease;
 }
 [data-custom-settings] .custom-settings-body form button[type="submit"]:hover:not(:disabled),
+[data-custom-settings] .custom-settings-body button[type="submit"][form]:hover:not(:disabled),
 [data-custom-settings] #tab-admin-models > div > div.flex.min-h-0.flex-1 > div.justify-end:last-child > button:hover:not(:disabled),
 [data-custom-settings] section[data-setting-section] form > div button:not([type]):hover:not(:disabled) {
 	background-color: var(--cs-accent-bg-hover);
@@ -556,6 +561,7 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	#shortcut-binding-openDesktop,
 	#shortcut-binding-openGit,
 	#shortcut-binding-newChatTab,
+	#shortcut-binding-newCanvas,
 	#shortcut-binding-openComments,
 	#shortcut-binding-newFile,
 	#shortcut-binding-newTerminal,
@@ -587,6 +593,7 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	#shortcut-binding-openDesktop,
 	#shortcut-binding-openGit,
 	#shortcut-binding-newChatTab,
+	#shortcut-binding-newCanvas,
 	#shortcut-binding-openComments,
 	#shortcut-binding-newFile,
 	#shortcut-binding-newTerminal,
@@ -605,6 +612,7 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	#shortcut-binding-openDesktop,
 	#shortcut-binding-openGit,
 	#shortcut-binding-newChatTab,
+	#shortcut-binding-newCanvas,
 	#shortcut-binding-openComments,
 	#shortcut-binding-newFile,
 	#shortcut-binding-newTerminal,
@@ -686,8 +694,8 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	background-color: var(--cs-danger-btn-hover);
 }
 
-/* Neutral action buttons & icon-only buttons (excluding SensitiveInput eye toggle). */
-[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):not(:has(> svg:only-child)) {
+/* Neutral action buttons & icon-only buttons (scoped to labeled rows so Connections/Integrations URL rows stay untouched). */
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row:has(> label) button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):not(:has(> svg:only-child)) {
 	height: 2.125rem;
 	padding: 0 0.75rem;
 	border-radius: 0.5rem;
@@ -697,10 +705,10 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	font-weight: 500;
 	transition: background-color 120ms ease;
 }
-[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):not(:has(> svg:only-child)):hover:not(:disabled) {
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row:has(> label) button[type="button"]:not([role="switch"]):not(.custom-settings-signout-btn):not(:has(> svg:only-child)):hover:not(:disabled) {
 	background-color: var(--cs-soft-btn-hover);
 }
-[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:has(> svg:only-child):not(.relative:has(> input) > button) {
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row:has(> label) button[type="button"]:has(> svg:only-child):not(.relative:has(> input) > button) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -714,7 +722,7 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	color: var(--cs-text-muted);
 	transition: background-color 120ms ease, color 120ms ease;
 }
-[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row button[type="button"]:has(> svg:only-child):not(.relative:has(> input) > button):hover:not(:disabled) {
+[data-custom-settings] section[data-setting-section]:not([data-setting-danger]) .group\/setting-row:has(> label) button[type="button"]:has(> svg:only-child):not(.relative:has(> input) > button):hover:not(:disabled) {
 	background-color: var(--cs-soft-btn-hover);
 	color: var(--cs-text);
 }
@@ -756,8 +764,16 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	background-color: transparent;
 	outline: none;
 }
+[data-custom-settings] section[data-setting-section] textarea:not([class*="bg-transparent"]) {
+	border-radius: 0.5rem;
+	border: 1px solid var(--cs-input-border);
+	background-color: var(--cs-input-bg);
+	color: var(--cs-text);
+	font-size: 0.84375rem;
+	padding: 0.5rem 0.75rem;
+}
 [data-custom-settings] select:disabled,
-[data-custom-settings] section[data-setting-section] input:disabled,
+[data-custom-settings] section[data-setting-section] input:disabled:not(.relative.h-7 > input),
 [data-custom-settings] section[data-setting-section] div.relative.h-7:has(> input:disabled) {
 	opacity: 0.55;
 	cursor: not-allowed;
@@ -810,6 +826,9 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 }
 
 /* ArchivedChats search box, action button, empty state, and rounded table card. */
+[data-custom-settings] #tab-archived-chats .sticky {
+	background-color: var(--cs-bg);
+}
 [data-custom-settings] #tab-archived-chats .sticky > div:first-child {
 	height: 2.25rem;
 	padding-inline: 0.75rem;
@@ -817,7 +836,7 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	border: 1px solid var(--cs-input-border);
 	background-color: var(--cs-input-bg);
 }
-[data-custom-settings] #tab-archived-chats .sticky button[aria-label]:not([aria-label="Clear search"]) {
+[data-custom-settings] #tab-archived-chats .sticky > :not(:first-child) button[aria-label] {
 	width: 2.25rem;
 	height: 2.25rem;
 	border-radius: 0.625rem;
@@ -825,7 +844,7 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 	background-color: var(--cs-input-bg);
 	color: var(--cs-text-muted);
 }
-[data-custom-settings] #tab-archived-chats .sticky button[aria-label]:not([aria-label="Clear search"]):hover {
+[data-custom-settings] #tab-archived-chats .sticky > :not(:first-child) button[aria-label]:hover {
 	background-color: var(--cs-soft-btn-bg);
 	color: var(--cs-text);
 }
@@ -846,9 +865,14 @@ html[data-custom-hide~="tech_ui"] [data-custom-settings][data-settings-role="use
 }
 [data-custom-settings] #tab-archived-chats [role="table"] > [role="row"] {
 	padding: 0.625rem 1rem;
+	gap: 0.5rem;
 	background-color: var(--cs-rail-bg);
 	border-bottom: 1px solid var(--cs-divider);
 	font-weight: 500;
+}
+[data-custom-settings] #tab-archived-chats [role="table"] > [role="row"] > [role="columnheader"]:last-child {
+	width: 2.75rem;
+	flex-shrink: 0;
 }
 [data-custom-settings] #tab-archived-chats [role="rowgroup"] > [role="row"] {
 	padding: 0.6875rem 1rem;

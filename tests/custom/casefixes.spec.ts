@@ -393,6 +393,7 @@ test.describe('ревью 20.11', () => {
 			}
 		};
 		await page.reload();
+		await page.waitForFunction(() => typeof (window as any).setConfig === 'function');
 		await page.evaluate(() => (window as any).setConfig({ custom_ui: { case: true } }));
 		await page.getByTestId('case-table-action').first().click();
 		await expect(dialog(page).getByRole('heading')).toHaveText(S.runs_confirm_resume_title);
@@ -478,6 +479,7 @@ test.describe('ревью 20.11', () => {
 			})
 		);
 		await page.reload();
+		await page.waitForFunction(() => typeof (window as any).setConfig === 'function');
 		await page.evaluate(() => (window as any).setConfig({ custom_ui: { case: true } }));
 		await expect(nav(page, 'folder-files')).toHaveCount(1);
 		await page.getByRole('button', { name: S.folder_file_add }).first().click();
@@ -499,6 +501,7 @@ test.describe('ревью 20.11', () => {
 				: r.fulfill({ json: fixture('folder-files') })
 		);
 		await page.reload();
+		await page.waitForFunction(() => typeof (window as any).setConfig === 'function');
 		await page.evaluate(() => (window as any).setConfig({ custom_ui: { case: true } }));
 		await expect(nav(page, 'folder-files')).toHaveCount(1);
 		await expect(page.getByTestId('case-folder-files-error')).toContainText('сбой папки');

@@ -827,11 +827,20 @@
 	let tabsFadeBottom = false;
 	const syncTabIndexes = () => {
 		if (!browser) return;
-		document
-			.querySelectorAll<HTMLElement>('#settings-tabs-container [role="tab"]')
-			.forEach((el) => {
-				el.tabIndex = $mobile || el.getAttribute('aria-selected') === 'true' ? 0 : -1;
-			});
+		const allTabs = Array.from(
+			document.querySelectorAll<HTMLElement>('#settings-tabs-container [role="tab"]')
+		);
+		const visibleTabs = allTabs.filter((el) => el.offsetParent !== null);
+		const hasVisibleSelected = visibleTabs.some((el) => el.getAttribute('aria-selected') === 'true');
+		allTabs.forEach((el) => {
+			if ($mobile || el.getAttribute('aria-selected') === 'true') {
+				el.tabIndex = 0;
+			} else if (!hasVisibleSelected && el === visibleTabs[0]) {
+				el.tabIndex = 0;
+			} else {
+				el.tabIndex = -1;
+			}
+		});
 	};
 
 	const tabsKeydown = (event: KeyboardEvent) => {
@@ -850,8 +859,12 @@
 		else if (event.key === 'Home') nextIdx = 0;
 		else if (event.key === 'End') nextIdx = tabs.length - 1;
 		event.preventDefault();
-		tabs[nextIdx].focus();
 		tabs[nextIdx].click();
+		tick().then(() => {
+			syncTabIndexes();
+			const active = tabs.find((el) => el.getAttribute('aria-selected') === 'true');
+			active?.focus();
+		});
 	};
 
 	const updateTabsFade = () => {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
+	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide raw JSON export for user role
 	// @ts-ignore
 	import fileSaver from 'file-saver';
 	const { saveAs } = fileSaver;
@@ -23,7 +24,7 @@
 		getArchivedChatList,
 		unarchiveAllChats
 	} from '$lib/apis/chats';
-	import { chatId, settings, showSettings, user, visibleControls } from '$lib/stores';
+	import { chatId, config, settings, showSettings, user, visibleControls } from '$lib/stores';
 	import { refreshChatList, refreshSidebar } from '$lib/stores/chatList';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import Dropdown from '$lib/components/common/Dropdown.svelte';
@@ -278,7 +279,7 @@
 							</button>
 						{/if}
 
-						{#if $user?.role === 'admin' || ($user?.permissions?.chat?.export ?? true)}
+						{#if $user?.role === 'admin' || (!hideFor($config?.custom_ui, $user?.role, 'tech_ui') && ($user?.permissions?.chat?.export ?? true))}
 							<button
 								class="flex h-[1.6875rem] w-full cursor-pointer select-none items-center gap-2 rounded-lg bg-transparent px-2 text-xs hover:text-base-900 disabled:cursor-default disabled:opacity-30 dark:hover:text-base-100"
 								disabled={loading || chatCount === 0}

@@ -605,6 +605,9 @@ ai-dvokat; ручка строк проходит по уже открытому
 
 - `SettingsModal.svelte`: корневой маркер `data-custom-settings` (`data-settings-role`, `data-settings-tab`, `data-mobile-step`), центрированное окно `840 x 616 px` для личных разделов и `1140 x 740 px` для `admin:*`, двухшаговая мобильная шторка (`list -> detail` с кнопкой `< Настройки`), скрытие поиска и заголовков групп у роли `user`, тумблер `<SettingsThemeToggle />` на штатном `setTheme()`.
 - `UserSettingSection.svelte` и `AdminSettingSection.svelte`: атрибут `data-setting-section` и `{...$$restProps}` на `<section>`.
-- `DataControls.svelte`: кнопка «Удалить все чаты» вынесена в отдельную секцию `data-setting-danger`.
+- `DataControls.svelte`: кнопка «Удалить все чаты» вынесена в отдельную секцию `data-setting-danger`; сырой `.json`-экспорт скрыт для роли `user` при `tech_ui` (`hideFor`).
+- `ArchivedChats.svelte`, `src/lib/components/layout/Sidebar/ChatMenu.svelte`: сырой `.json`-экспорт скрыт для роли `user` при `tech_ui` (`.txt`/`.pdf` экспорт в чате сохранен).
+- `src/lib/components/chat/Messages/ResponseMessage.svelte`: кнопка редактирования ответа ассистента (`OutputEditView`) скрыта для роли `user` при `plainToolStatus`.
+- `backend/open_webui/tools/builtin.py`: `delegate_task` зафиксирован в синхронном режиме (`background: bool = False` и принудительный сброс `background = False`) для сохранения бюджетов `completeness_guard` и работы в общих папках-делах.
 - `Account.svelte`: у роли `user` скрыта соцсетевая обложка и пустой спойлер `Advanced`, показан `Email` и карточка «Выйти из аккаунта» на штатных `userSignOut()` + `getLogoutRedirectUrl()`.
 - Все стили изолированы в `src/lib/custom/settings.css` (импорт из `src/custom.css`); остальные 30+ файлов вкладок не изменялись.

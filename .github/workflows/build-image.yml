@@ -24,6 +24,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: tests/custom
       - run: python3 -m unittest discover -s tests/custom -p 'test_*.py'
+      - run: npx vitest run src/lib/custom
       - run: npm test --prefix tests/custom
   publish:
     if: github.repository == '78dima/open-webui'

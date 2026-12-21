@@ -23,6 +23,18 @@ test('visibility is user-only, strict and covers active custom hide keys', () =>
 	expect(hideSetting('settings.personal.dataControls.sharedChats.label', { hide }, 'admin')).toBe(
 		false
 	);
+	expect(hideSetting('settings.personal.dataControls.exportChats.label', { hide }, 'user')).toBe(
+		true
+	);
+	expect(hideSetting('settings.personal.dataControls.exportChats.label', { hide }, 'admin')).toBe(
+		false
+	);
+	expect(
+		hideSetting('settings.personal.archivedChats.exportArchivedChats.label', { hide }, 'user')
+	).toBe(true);
+	expect(
+		hideSetting('settings.personal.archivedChats.exportArchivedChats.label', { hide }, 'admin')
+	).toBe(false);
 	expect(
 		hideSetting('settings.personal.interface.temporaryChatByDefault.label', { hide }, 'user')
 	).toBe(false);

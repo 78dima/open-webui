@@ -188,7 +188,7 @@
 				</UserSettingRow>
 			{/if}
 
-			{#if canManageChats({ user: $user, config: null }, 'export')}
+			{#if !hideFor($config?.custom_ui, $user?.role, 'tech_ui') && canManageChats({ user: $user, config: null }, 'export')}
 				<UserSettingRow
 					let:labelId
 					label={$i18n.t('settings.personal.dataControls.exportChats.label')}

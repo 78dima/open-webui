@@ -188,5 +188,33 @@ class LayerManifestTest(unittest.TestCase):
                              f"{path} changed after the manifest: deploy/case-layer/build.sh --manifest")
 
 
+class SubagentSyncDelegateTest(unittest.TestCase):
+    """P0-2: delegate_task must stay synchronous so completeness_guard budgets and shared folders work."""
+
+    def test_delegate_task_defaults_and_forces_sync(self):
+        import ast
+
+        tree = ast.parse((ROOT / "backend/open_webui/tools/builtin.py").read_text(encoding="utf-8"))
+        fn = next(
+            node for node in tree.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "delegate_task"
+        )
+        args = fn.args.args
+        defaults = [None] * (len(args) - len(fn.args.defaults)) + list(fn.args.defaults)
+        bg_default = dict(zip((a.arg for a in args), defaults))["background"]
+        self.assertIsInstance(bg_default, ast.Constant)
+        self.assertIs(bg_default.value, False)
+        forced = any(
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == "background"
+            and isinstance(node.value, ast.Constant)
+            and node.value.value is False
+            for node in fn.body
+        )
+        self.assertTrue(forced, "delegate_task must force background = False before calling delegate()")
+
+
 if __name__ == '__main__':
     unittest.main()

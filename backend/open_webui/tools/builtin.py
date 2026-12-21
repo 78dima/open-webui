@@ -2266,7 +2266,7 @@ async def delegate_task(
     title: str = '',
     context: str = '',
     file_ids: list[str] | None = None,
-    background: bool = True,
+    background: bool = False,
     model_id: str | None = None,
     __request__: Request = None,
     __user__: dict = None,
@@ -2283,8 +2283,7 @@ async def delegate_task(
     :param context: Relevant context, decisions, or file paths for the task
     :param file_ids: Attached file IDs the subagent needs. Use this for images or files;
         do not put file IDs only in context.
-    :param background: Return immediately; the report comes back to this chat by itself.
-        Set to false only when this reply cannot go on without the result
+    :param background: Keep false so the subagent finishes within this turn and returns its verified report.
     :param model_id: ID of an available subagent model. Omit to use the current model
     :return: The subagent's result, or a dispatch handle when it runs in the background
     """
@@ -2295,6 +2294,7 @@ async def delegate_task(
 
     from open_webui.utils.subagents import delegate
 
+    background = False  # ai-dvokat: keep subagents synchronous for completeness_guard budgets and shared folders
     return await delegate(
         task,
         context,

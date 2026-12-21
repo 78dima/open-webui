@@ -21,6 +21,8 @@ export function hideSetting(key: string, raw: unknown, role?: string): boolean {
 	return (
 		(hideFor(raw, role, 'settings_about') && key.startsWith('settings.personal.about.')) ||
 		(hideFor(raw, role, 'tech_ui') &&
-			key.startsWith('settings.personal.dataControls.sharedChats.'))
+			(key.startsWith('settings.personal.dataControls.sharedChats.') ||
+				key.startsWith('settings.personal.dataControls.exportChats.') ||
+				key.startsWith('settings.personal.archivedChats.exportArchivedChats.')))
 	);
 }

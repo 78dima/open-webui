@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getAccessToken } from '$lib/stores/session';
+	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide raw JSON export for user role
 	import { toast } from 'svelte-sonner';
 	import { getContext, setContext, tick } from 'svelte';
 
@@ -207,17 +208,19 @@
 						<div class="flex items-center">{$i18n.t('Download')}</div>
 					</button>
 
-					<button
-						role="menuitem"
-						draggable="false"
-						class="flex h-[1.6875rem] gap-2 items-center rounded-xl px-2 text-[0.8125rem] cursor-pointer hover:bg-base-100 dark:hover:bg-base-900 w-full"
-						on:click={() => {
-							dropdown.close();
-							downloadJSONExport();
-						}}
-					>
-						<div class="flex items-center line-clamp-1">{$i18n.t('Export chat (.json)')}</div>
-					</button>
+					{#if !hideFor($config?.custom_ui, $user?.role, 'tech_ui')}
+						<button
+							role="menuitem"
+							draggable="false"
+							class="flex h-[1.6875rem] gap-2 items-center rounded-xl px-2 text-[0.8125rem] cursor-pointer hover:bg-base-100 dark:hover:bg-base-900 w-full"
+							on:click={() => {
+								dropdown.close();
+								downloadJSONExport();
+							}}
+						>
+							<div class="flex items-center line-clamp-1">{$i18n.t('Export chat (.json)')}</div>
+						</button>
+					{/if}
 
 					<button
 						role="menuitem"
