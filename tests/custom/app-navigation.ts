@@ -7,3 +7,8 @@ export const goto = async (path: string, opts?: { replaceState?: boolean }) => {
 };
 export const beforeNavigate = () => undefined;
 export const afterNavigate = () => undefined;
+export const replaceState = () => undefined;
+export const pushState = () => undefined;
+export const invalidate = async () => undefined;
+export const invalidateAll = async () => undefined;
+export const onNavigate = () => undefined;

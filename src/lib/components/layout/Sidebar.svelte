@@ -88,7 +88,17 @@
 		getChatListBySearchText,
 		markChatsRead
 	} from '$lib/apis/chats';
-	import { createNewFolder, getFolders, updateFolderParentIdById } from '$lib/apis/folders';
+	import {
+		createNewFolder,
+		getFolders,
+		updateFolderIsExpandedById,
+		updateFolderParentIdById
+	} from '$lib/apis/folders';
+	import {
+		completeFolderCreation,
+		moveToNewFolderRequest,
+		type MoveToNewFolderRequest
+	} from '$lib/custom/moveToNewFolder'; // ai-dvokat: create folder from chat move menu
 	import { updateUserSettings } from '$lib/apis/users';
 	import { placeInSection, saveFolderListSettings } from '$lib/utils/folderSections';
 	import { v4 as uuidv4 } from 'uuid';
@@ -285,7 +295,29 @@
 	// Read pagination state when the shared list publishes its rows.
 	$: allChatsLoaded = $chats !== null && allLoaded;
 
-	let showCreateFolderModal = false;
+	type CreateFolderModalState = {
+		id: number;
+		show: boolean;
+		moveReq: MoveToNewFolderRequest | null;
+	};
+	let createFolderModals: CreateFolderModalState[] = []; // ai-dvokat: per-open FolderModal state (isolates close/reopen races and Modal.onDestroy)
+	let createFolderModalSession = 0;
+
+	const openCreateFolderModal = (moveReq: MoveToNewFolderRequest | null = null) => {
+		createFolderModalSession += 1;
+		createFolderModals = [{ id: createFolderModalSession, show: true, moveReq }];
+	};
+
+	$: if ($moveToNewFolderRequest) {
+		const req = $moveToNewFolderRequest;
+		moveToNewFolderRequest.set(null);
+		if (
+			$config?.features?.enable_folders &&
+			($user?.role === 'admin' || ($user?.permissions?.features?.folders ?? true))
+		) {
+			openCreateFolderModal(req);
+		}
+	}
 
 	let showOpenDirectory = false;
 	// A machine per chat or model has no one directory to open.
@@ -650,7 +682,10 @@
 		folders = folderMap;
 	};
 
-	const createFolder = async ({ name, data, meta, parent_id }: any) => {
+	const createFolder = async (
+		{ name, data, meta, parent_id }: any,
+		moveReq: MoveToNewFolderRequest | null = null
+	) => {
 		name = name?.trim();
 		if (!name) {
 			toast.error($i18n.t('Folder name cannot be empty.'));
@@ -671,21 +706,36 @@
 			name = `${name} ${i}`;
 		}
 
+		let createError = false;
 		const res = await createNewFolder(getAccessToken(), {
 			name,
 			data,
 			meta,
 			parent_id
 		}).catch((error) => {
+			createError = true;
 			toast.error(`${error}`);
 			return null;
 		});
 
-		if (res) {
-			// newFolderId = res.id;
-			await initFolders();
-			showFolders = true;
+		if (!res?.id) {
+			if (!createError) {
+				toast.error($i18n.t('Failed to create folder'));
+			}
+			return null;
 		}
+
+		await completeFolderCreation({
+			folderId: res.id,
+			moveReq,
+			expandFolder: (folderId) => updateFolderIsExpandedById(getAccessToken(), folderId, true),
+			hasFolder: (folderId) => !!folders[folderId],
+			refreshFolders: initFolders,
+			revealFolders: () => {
+				showFolders = true;
+			},
+			onError: (msg) => toast.error(msg)
+		});
 		return res;
 	};
 
@@ -1472,7 +1522,9 @@
 />
 
 {#if $config?.features?.enable_folders && ($user?.role === 'admin' || ($user?.permissions?.features?.folders ?? true))}
-	<FolderModal bind:show={showCreateFolderModal} onSubmit={createFolder} />
+	{#each createFolderModals as modal (modal.id)}<!-- ai-dvokat: isolate each FolderModal open -->
+		<FolderModal bind:show={modal.show} onSubmit={(form) => createFolder(form, modal.moveReq)} />
+	{/each}
 
 	{#if showOpenDirectory}
 		<OpenDirectoryModal
@@ -2075,7 +2127,7 @@
 										onAdd={directoryMachines.length
 											? null
 											: () => {
-													showCreateFolderModal = true;
+													openCreateFolderModal();
 												}}
 										onAddLabel={$i18n.t('New Folder')}
 										on:drop={async (e) => {
@@ -2206,7 +2258,7 @@
 
 													<div slot="content">
 														<DropdownMenu className="min-w-[10.625rem]">
-															<button type="button" on:click={() => (showCreateFolderModal = true)}>
+															<button type="button" on:click={() => openCreateFolderModal()}>
 																<NewFolderAlt />
 																{$i18n.t('New Folder')}
 															</button>

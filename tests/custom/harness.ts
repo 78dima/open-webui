@@ -52,6 +52,9 @@ if (search === '?brand') {
 } else if (search === '?event-confirm') {
 	const { default: EventConfirmHarness } = await import('./EventConfirmHarness.svelte');
 	mount(EventConfirmHarness, { target });
+} else if (search === '?move-to-new-folder') {
+	const { default: MoveToNewFolderHarness } = await import('./MoveToNewFolderHarness.svelte');
+	mount(MoveToNewFolderHarness, { target });
 }
 
 (window as any).setModels = (value: { id: string }[]) => models.set(value);

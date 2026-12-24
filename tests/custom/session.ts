@@ -9,3 +9,5 @@ export const notifySignIn = () => {};
 export const watchSession = () => () => {};
 export const watchBrowserActivity = () => () => {};
 export const renewBrowserSession = async () => null;
+export const withSessionLock = async <T>(fn: () => Promise<T>) => fn();
+export const completeBrowserSignIn = () => {};

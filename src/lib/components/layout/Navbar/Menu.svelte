@@ -11,6 +11,7 @@
 	import { getOutputText } from '$lib/components/chat/Messages/structuredOutput';
 
 	import {
+		canUseFolders,
 		mobile,
 		temporaryChat,
 		theme,
@@ -22,6 +23,7 @@
 	} from '$lib/stores';
 	import type { FolderDetails } from '$lib/stores/folderStates';
 	import { hideFor } from '$lib/custom/visibility'; // ai-dvokat: hide technical menu items for user role
+	import { requestMoveChatToNewFolder } from '$lib/custom/moveToNewFolder'; // ai-dvokat: create folder from chat move menu
 
 	import { getChatById } from '$lib/apis/chats';
 
@@ -34,6 +36,7 @@
 	import Clipboard from '$lib/components/icons/Clipboard.svelte';
 	import AdjustmentsHorizontal from '$lib/components/icons/AdjustmentsHorizontal.svelte';
 	import Folder from '$lib/components/icons/Folder.svelte';
+	import NewFolderAlt from '$lib/components/icons/NewFolderAlt.svelte'; // ai-dvokat: create folder from chat move menu
 	import Share from '$lib/components/icons/Share.svelte';
 	import ArchiveBox from '$lib/components/icons/ArchiveBox.svelte';
 	import GarbageBin from '$lib/components/icons/GarbageBin.svelte';
@@ -324,7 +327,7 @@
 			{#if !readOnly && !isTemporary && chat?.id}
 				<hr class="border-base-50/30 dark:border-base-800/30 mx-1 my-0.5" />
 
-				{#if chat?.folder_id || ownFolders.length > 0}
+				{#if chat?.folder_id || ownFolders.length > 0 || $canUseFolders}<!-- ai-dvokat: allow creating folder from Move -->
 					<DropdownSub contentClass="select-none z-50" maxWidth={200}>
 						<button
 							slot="trigger"
@@ -335,6 +338,27 @@
 
 							<div class="flex items-center">{$i18n.t('Move')}</div>
 						</button>
+						{#if $canUseFolders}
+							<button
+								draggable="false"
+								class="flex h-[1.6875rem] w-full items-center gap-2 overflow-hidden rounded-xl px-2 text-[0.8125rem] cursor-pointer hover:bg-base-50/40 dark:hover:bg-base-800/40"
+								on:click={() => {
+									dropdown.close();
+									requestMoveChatToNewFolder({
+										chatId: chat.id,
+										moveChatHandler: (id, folderId) => moveChatHandler(id, folderId)
+									});
+								}}
+							>
+								<div class="shrink-0">
+									<NewFolderAlt className="size-3.5" />
+								</div>
+								<div class="truncate">{$i18n.t('New Folder')}</div>
+							</button>
+							{#if chat?.folder_id || ownFolders.length > 0}
+								<hr class="border-base-50/30 dark:border-base-800/30 mx-1 my-0.5" />
+							{/if}
+						{/if}
 						{#if chat?.folder_id}
 							<button
 								draggable="false"

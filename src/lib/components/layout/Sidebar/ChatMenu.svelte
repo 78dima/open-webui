@@ -17,7 +17,7 @@
 		getChatPinnedStatusById,
 		toggleChatPinnedStatusById
 	} from '$lib/apis/chats';
-	import { chats, config, folders, settings, theme, user, visibleControls } from '$lib/stores';
+	import { canUseFolders, chats, config, folders, settings, theme, user, visibleControls } from '$lib/stores';
 	import type { FolderDetails } from '$lib/stores/folderStates';
 	import { movePin } from '$lib/stores/pins';
 	import { createMessagesList, removeAllDetails } from '$lib/utils';
@@ -28,6 +28,8 @@
 	import DownloadIcon from './icons/Download.svelte';
 	import EditPencilIcon from './icons/EditPencil.svelte';
 	import FolderIcon from '$lib/components/icons/Folder.svelte';
+	import NewFolderAlt from '$lib/components/icons/NewFolderAlt.svelte'; // ai-dvokat: create folder from chat move menu
+	import { requestMoveChatToNewFolder } from '$lib/custom/moveToNewFolder'; // ai-dvokat: create folder from chat move menu
 	import Messages from '$lib/components/chat/Messages.svelte';
 	import MoveIcon from './icons/Move.svelte';
 	import PinIcon from './icons/Pin.svelte';
@@ -309,7 +311,7 @@
 					</button>
 				{/if}
 
-				{#if chatId && (inFolder || ownFolders.length > 0)}
+				{#if chatId && (inFolder || ownFolders.length > 0 || $canUseFolders)}<!-- ai-dvokat: allow creating folder from Move -->
 					<DropdownSub contentClass="select-none z-50 max-h-52 overflow-y-auto scrollbar-hidden">
 						<button
 							role="menuitem"
@@ -320,6 +322,29 @@
 							<MoveIcon className="size-3.5" />
 							<div class="flex items-center">{$i18n.t('Move')}</div>
 						</button>
+
+						{#if $canUseFolders}
+							<button
+								role="menuitem"
+								draggable="false"
+								class="flex h-[1.6875rem] gap-2 items-center rounded-xl px-2 text-[0.8125rem] cursor-pointer hover:bg-base-100 dark:hover:bg-base-900 overflow-hidden w-full"
+								on:click={() => {
+									dropdown.close();
+									requestMoveChatToNewFolder({
+										chatId,
+										moveChatHandler: (id, folderId) => moveChatHandler(id, folderId)
+									});
+								}}
+							>
+								<div class="shrink-0">
+									<NewFolderAlt className="size-3.5" />
+								</div>
+								<div class="truncate">{$i18n.t('New Folder')}</div>
+							</button>
+							{#if inFolder || ownFolders.length > 0}
+								<hr class="border-base-50/30 dark:border-base-800/30 mx-1 my-0.5" />
+							{/if}
+						{/if}
 
 						{#if inFolder}
 							<button

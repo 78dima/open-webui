@@ -10,3 +10,4 @@ export const page = writable<{
 	params: {},
 	route: { id: null }
 });
+export const navigating = writable<any>(null);

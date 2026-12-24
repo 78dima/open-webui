@@ -64,6 +64,7 @@ docker compose --env-file ~/ai-dvokat/.env -p legal-assistant \
 | `src/lib/components/chat/SettingsModal.svelte`, `Settings/Shortcuts.svelte`, `src/lib/components/common/InterfaceSettings.svelte`, `src/lib/utils/settings-access.ts` | Hide audio/voice/temporary и выбор собственного About |
 | `src/lib/components/OnBoarding.svelte`, `src/routes/auth/+page.svelte`, `src/lib/components/layout/Sidebar.svelte` | Бренд, логотип, имя; новые размеры OnBoarding сохранены |
 | `src/lib/components/layout/Sidebar.svelte` | Страницы «Дел» (19.11.2026): импорт и две вставки `CustomCasesLink` — пункт «Дела» после кнопки поиска в свёрнутой и развёрнутой панели |
+| `src/lib/components/layout/Sidebar/ChatMenu.svelte`, `src/lib/components/layout/Navbar/Menu.svelte`, `src/lib/components/layout/Sidebar.svelte` | Пункт «Новая папка» в подменю «Переместить» чата: переиспользует штатный `FolderModal` и `createFolder` в сайдбаре (`src/lib/custom/moveToNewFolder.ts`) |
 | `src/lib/components/channel/Channel.svelte`, `src/routes/(app)/channels/[id]/encrypted/+page.svelte` | Конфигурируемое имя приложения |
 | `src/lib/components/workspace/common/CommunityDiscover.svelte` | Атрибут отключения продвижения сообщества |
 | `src/lib/components/common/ToolCallDisplay.svelte`, `src/lib/components/chat/Messages/Markdown/ConsecutiveDetailsGroup.svelte` | `hide.tool_details`: русская строка статуса вместо имён/аргументов/результата инструментов у user (логика в `src/lib/custom/toolStatus.ts`) |
