@@ -53,6 +53,7 @@ docker compose --env-file ~/ai-dvokat/.env -p legal-assistant \
 | `backend/open_webui/utils/tools.py` | Дело и тома: `is_builtin_tool_enabled` в `get_builtin_tools` учитывает `metadata['builtin_tools_off']` (выключатель категорий на ход) |
 | `backend/open_webui/utils/headers.py` | Дело и тома: подстановка `{{FOLDER_ID}}` (проверенная папка из metadata) для заголовков сервера инструментов |
 | `backend/open_webui/utils/models.py`, `backend/open_webui/utils/access_control/__init__.py` | Запрет прямых вызовов скрытых базовых моделей (`is_hidden_model_blocked` в `custom/ui.py`) кроме `admin` и `TASK_MODEL_EXTERNAL`, сохраняя доступ через пресеты (`has_base_model_access`) |
+| `backend/open_webui/retrieval/loaders/external_document.py` | Потоковый PUT, таймауты `(connect, read)`, строгий разбор JSON и безопасные ошибки/логи без утечки тела, имени файла и секретов (`custom/external_loader.py`) |
 | `src/lib/stores/index.ts` | Тип поля custom_ui |
 | `src/routes/+layout.svelte` | Brand/Visibility, имя, locale overlay, favicon, PWA, уведомления; новый upstream CommentsHost сохранён |
 | `src/lib/components/chat/Placeholder.svelte` | Hello/Start/fallback icon и условие подсказок; сохранены новые chatFiles/params/onParamChange и breakpoint md:@2xl |
@@ -617,3 +618,27 @@ ai-dvokat; ручка строк проходит по уже открытому
 - Все стили изолированы в `src/lib/custom/settings.css` (импорт из `src/custom.css`); остальные 30+ файлов вкладок не изменялись.
 - Релиз `21.12.2026`: тег `0.14.3-ai1-20261221` (коммит сборки `6f8824f04a`), образы GHCR `ghcr.io/78dima/open-webui-legal:0.14.3-ai1-20261221` и `0.14.3-ai1-dev`, digest `sha256:75dafdef2a240bacbaaa24df75790bf815f92d9ea7cd25b1f54e39412f607814`.
 - Слой UI `0.14.3-ai2-20261221`: коммит `4c7e7b7b08`, digest `sha256:0ce042e276737b07d770b83a46c1aa3e23b4164211fb56eaa9efee9f7b30abee`; в `(app)/+layout.svelte` окно `ChangelogModal` и `UpdateInfoToast` полностью отключены при `brand.community === false` (и для роли `user`), прямой переход `?settings=about` перенаправляется на `general`; в `SettingsModal.svelte` усилена защита вкладки `about`; в `custom.css` скрыт блок призыва перевода `docs.openwebui.com` в `#tab-general`; в `settings.css` скрыты кнопка `Gravatar` и ее разделитель для роли `user` при `tech_ui`.
+
+### Слой бэкенда поверх `0.14.3-ai2-20261221` (потоковый `external_document.py`)
+
+- **Актуальный базовый тег и образ:** `0.14.3-ai2-20261221` (`ghcr.io/78dima/open-webui-legal:0.14.3-ai2-20261221`, коммит `4c7e7b7b08`).
+- **Точка подключения:** `backend/open_webui/retrieval/loaders/external_document.py` (2 строки с меткой `ai-dvokat:` передают выполнение в `backend/open_webui/custom/external_loader.py`: потоковый `PUT`, таймауты `(connect, read)`, строгий разбор JSON, allowlist клиентских ошибок и логирование без секретов/имён файлов; тесты: `tests/custom/test_external_loader.py`).
+- **Обновление манифеста слоя** (после коммита изменений бэкенда в `ai-dvokat-0.14`):
+  ```sh
+  deploy/case-layer/build.sh --manifest 0.14.3-ai2-20261221
+  ```
+  Затем закоммитить обновлённый `deploy/case-layer/layer-manifest.txt` вместе с файлами слоя.
+- **Сборка слоя с явными аргументами** (базовый тег, базовый образ, итоговый тег):
+  ```sh
+  flock /tmp/ai-dvokat-docker-build.lock \
+    deploy/case-layer/build.sh 0.14.3-ai2-20261221 \
+      ghcr.io/78dima/open-webui-legal:0.14.3-ai2-20261221 \
+      ghcr.io/78dima/open-webui-legal:0.14.3-ai3-dev
+  ```
+  Без явных аргументов `deploy/case-layer/build.sh` использует значения по умолчанию от `0.13.0-ai8`, поэтому для ветки `ai-dvokat-0.14` все три аргумента указываются явно.
+
+### Исправление типа ответа диалога подтверждения (`Chat.svelte`)
+
+- `src/lib/custom/eventConfirmation.ts` + `src/lib/components/chat/Chat.svelte`: общие помощники `eventConfirmState` и `eventConfirmResult` приводят состояние `type === 'confirmation'` (сброс `eventConfirmationInputValue = ''`, пустые `inputPlaceholder`/`inputType`/`inputOptions`) и `type === 'input'`; обработчик `<EventConfirmDialog on:confirm>` передаёт строго булево `true` для обычного подтверждения (`eventConfirmResult(eventConfirmationInput, e.detail)`). Отмена по-прежнему передаёт `false`.
+- Поскольку в этом пакете изменены и бэкенд (`external_document.py`), и фронтенд (`Chat.svelte`), публикация требует полной сборки образа UI (`.github/workflows/build-image.yml`, публикация тега `0.14.3-ai1-<12 символов SHA>`) согласованно с правкой `owui/functions/legal_workflows.py` (`return answer is True`). `deploy/case-layer/build.sh` отклоняет Svelte, а `deploy/ui-layer/build.sh` отклоняет изменения бэкенда в том же диапазоне коммитов. Перед вебхуком `ai-dvokat` необходимо закрепить новый опубликованный `OWUI_IMAGE_TAG` в источнике Dokploy dev.
+- Поведенческая проверка диалога в реальном Chromium: `tests/custom/EventConfirmHarness.svelte` + `tests/custom/config.spec.ts` (`?event-confirm`).

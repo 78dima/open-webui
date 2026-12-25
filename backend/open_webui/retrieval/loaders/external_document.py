@@ -4,6 +4,7 @@ from typing import Iterator, List, Union
 from urllib.parse import quote
 
 import requests
+from open_webui.custom.external_loader import load_external_document  # ai-dvokat:
 from open_webui.retrieval.loaders.base import BaseLoader, Document
 from open_webui.utils.headers import include_user_info_headers, parse_custom_headers
 
@@ -35,6 +36,7 @@ class ExternalDocumentLoader(BaseLoader):
         self.metadata = metadata
 
     def load(self) -> List[Document]:
+        return load_external_document(self, Document, parse_custom_headers, include_user_info_headers)  # ai-dvokat:
         with open(self.file_path, 'rb') as f:
             data = f.read()
 

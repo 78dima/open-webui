@@ -181,6 +181,7 @@
 	import Sparkles from '$lib/components/layout/Sidebar/icons/Sparkles.svelte';
 	import Tabs from './Tabs.svelte';
 	import EventConfirmDialog from '../common/ConfirmDialog.svelte';
+	import { eventConfirmResult, eventConfirmState } from '$lib/custom/eventConfirmation';
 	import ElicitationDialog from './ElicitationDialog.svelte';
 	import DeleteConfirmDialog from '../common/ConfirmDialog.svelte';
 	import WebSearchConfirmDialog from '../common/ConfirmDialog.svelte';
@@ -2422,16 +2423,19 @@
 					} else {
 						toast.info(toastContent);
 					}
-				} else if (type === 'confirmation') {
+				} else if (type === 'confirmation' || type === 'input') {
 					eventCallback = cb;
 					eventInteractionId = data.interaction_id ?? null;
 
-					eventConfirmationInput = false;
+					const next = eventConfirmState(type, data);
+					eventConfirmationInput = next.input;
+					eventConfirmationTitle = next.title;
+					eventConfirmationMessage = next.message;
+					eventConfirmationInputPlaceholder = next.inputPlaceholder;
+					eventConfirmationInputValue = next.inputValue;
+					eventConfirmationInputType = next.inputType;
+					eventConfirmationInputOptions = next.inputOptions;
 					showEventConfirmation = true;
-					eventConfirmationInputOptions = [];
-
-					eventConfirmationTitle = data.title;
-					eventConfirmationMessage = data.message;
 				} else if (type === 'execute') {
 					try {
 						// Use Function constructor to evaluate code in a safer way
@@ -2444,19 +2448,6 @@
 					} catch (error) {
 						console.error('Error executing code:', error);
 					}
-				} else if (type === 'input') {
-					eventCallback = cb;
-					eventInteractionId = data.interaction_id ?? null;
-
-					eventConfirmationInput = true;
-					showEventConfirmation = true;
-
-					eventConfirmationTitle = data.title;
-					eventConfirmationMessage = data.message;
-					eventConfirmationInputPlaceholder = data.placeholder;
-					eventConfirmationInputValue = data?.value ?? '';
-					eventConfirmationInputType = data?.input?.type ?? data?.type ?? '';
-					eventConfirmationInputOptions = data?.input?.options ?? data?.options ?? [];
 				} else if (machineEventName(type)) {
 					machineEventHandler(type, data, message);
 				} else {
@@ -6844,13 +6835,7 @@
 	inputType={eventConfirmationInputType}
 	inputOptions={eventConfirmationInputOptions}
 	on:confirm={(e) => {
-		if (eventConfirmationInput) {
-			eventCallback(e.detail);
-		} else if (e.detail) {
-			eventCallback(e.detail);
-		} else {
-			eventCallback(true);
-		}
+		eventCallback(eventConfirmResult(eventConfirmationInput, e.detail));
 	}}
 	on:cancel={() => {
 		eventCallback(false);

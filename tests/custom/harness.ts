@@ -49,6 +49,9 @@ if (search === '?brand') {
 } else if (search === '?settings-design') {
 	const { default: SettingsDesignHarness } = await import('./SettingsDesignHarness.svelte');
 	mount(SettingsDesignHarness, { target });
+} else if (search === '?event-confirm') {
+	const { default: EventConfirmHarness } = await import('./EventConfirmHarness.svelte');
+	mount(EventConfirmHarness, { target });
 }
 
 (window as any).setModels = (value: { id: string }[]) => models.set(value);
