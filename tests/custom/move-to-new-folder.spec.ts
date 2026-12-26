@@ -383,3 +383,139 @@ test('hides New Folder and Move when folders permission is disabled', async ({ p
 	await page.locator('#navbar-chat-menu-button').click();
 	await expect(page.getByRole('menuitem', { name: 'Move' })).toHaveCount(0);
 });
+
+test('sidebar Cases + button creates folder and case, handles 503 cleanly, and respects folder permission', async ({
+	page
+}) => {
+	const caseCalls: Array<{ path: string; xAiCase: string | undefined }> = [];
+	let caseStatus = 201;
+	let delayFolder: Promise<void> | null = null;
+	let delayCase: Promise<void> | null = null;
+
+	const state = await setupApi(page, {
+		onCreateFolder: async (route, body) => {
+			if (delayFolder) {
+				const gate = delayFolder;
+				delayFolder = null;
+				await gate;
+			}
+			const created: FolderRow = {
+				id: `folder-${state.nextFolderId++}`,
+				name: body.name,
+				parent_id: body.parent_id ?? null,
+				user_id: 'u1',
+				is_expanded: false,
+				updated_at: Math.floor(Date.now() / 1000),
+				data: body.data ?? {},
+				meta: body.meta ?? {}
+			};
+			state.folders = [created, ...state.folders];
+			return route.fulfill({ json: created });
+		}
+	});
+	await page.route('**/legal-tools/api/cases/**', async (route) => {
+		const req = route.request();
+		const path = new URL(req.url()).pathname;
+		if (path === '/legal-tools/api/cases/access' && req.method() === 'GET') {
+			return route.fulfill({ json: { case: true } });
+		}
+		if (req.method() === 'POST') {
+			caseCalls.push({ path, xAiCase: req.headers()['x-ai-case'] });
+			if (delayCase) {
+				const gate = delayCase;
+				delayCase = null;
+				await gate;
+			}
+			if (caseStatus === 201) {
+				return route.fulfill({ status: 201, json: { case_id: 1, created: true } });
+			}
+			return route.fulfill({
+				status: caseStatus,
+				json: { detail: 'Сервис дел временно недоступен' }
+			});
+		}
+		return route.fulfill({ status: 404, json: {} });
+	});
+
+	await openHarness(page);
+	await page.evaluate(() => (window as any).moveHarness.setCaseEnabled(true));
+
+	const addBtn = page.getByTestId('custom-cases-add-folder');
+	await expect(addBtn).toBeVisible();
+	await expect(addBtn).toHaveAttribute('aria-label', 'Создать папку для дела');
+
+	// Clicking + opens FolderModal without navigating to /case
+	await addBtn.click();
+	const dialog = page.getByRole('dialog', { name: 'Create Folder' });
+	await expect(dialog).toBeVisible();
+	expect(await page.evaluate(() => (window as any).__goto ?? [])).toEqual([]);
+
+	// Happy path: creates folder, creates case with X-Ai-Case: 1, navigates to /case/folder-1
+	await dialog.locator('#folder-name').fill('Дело Иванова');
+	await dialog.locator('button[type="submit"]').click();
+	await expect(dialog).toBeHidden();
+	await expect.poll(() => caseCalls.length).toBe(1);
+	expect(caseCalls[0]).toEqual({ path: '/legal-tools/api/cases/folder-1', xAiCase: '1' });
+	expect(await page.evaluate(() => (window as any).__goto ?? [])).toEqual(['/case/folder-1']);
+	await expect(page.getByText('Дело Иванова')).toBeVisible();
+
+	// 503 on case creation: modal still closes (no duplicate-submit trap), stays in chat, shows clean toast text
+	await page.evaluate(() => {
+		(window as any).__goto = [];
+	});
+	caseStatus = 503;
+	await addBtn.click();
+	const dialog2 = page.getByRole('dialog', { name: 'Create Folder' });
+	await expect(dialog2).toBeVisible();
+	await dialog2.locator('#folder-name').fill('Дело при сбое');
+	await dialog2.locator('button[type="submit"]').click();
+	await expect(dialog2).toBeHidden();
+	await expect.poll(() => caseCalls.length).toBe(2);
+	expect(caseCalls[1]).toEqual({ path: '/legal-tools/api/cases/folder-2', xAiCase: '1' });
+	expect(await page.evaluate(() => (window as any).__goto ?? [])).toEqual([]);
+	await expect(page.getByText('Дело при сбое')).toBeVisible();
+	await expect(
+		page.getByText(
+			'Папка создана, но не удалось завести дело: Сервис дел временно недоступен. Откройте «Дела» и нажмите «Завести дело».'
+		)
+	).toBeVisible();
+
+	// Closing modal while POST /api/v1/folders/ is in flight must not call POST /api/cases/
+	let releaseFolder!: () => void;
+	delayFolder = new Promise<void>((resolve) => {
+		releaseFolder = resolve;
+	});
+	await addBtn.click();
+	const dialog3 = page.getByRole('dialog', { name: 'Create Folder' });
+	await dialog3.locator('#folder-name').fill('Отменённая папка');
+	await dialog3.locator('button[type="submit"]').click();
+	await expect.poll(() => state.counts.createFolder).toBe(3);
+	await dialog3.getByRole('button', { name: 'Close' }).click();
+	await expect(dialog3).toBeHidden();
+	releaseFolder();
+	await expect(page.getByText('Отменённая папка')).toBeVisible();
+	expect(caseCalls).toHaveLength(2);
+	expect(await page.evaluate(() => (window as any).__goto ?? [])).toEqual([]);
+
+	// Closing modal while POST /api/cases/ is in flight must not navigate after it resolves
+	caseStatus = 201;
+	let releaseCase!: () => void;
+	delayCase = new Promise<void>((resolve) => {
+		releaseCase = resolve;
+	});
+	await addBtn.click();
+	const dialog4 = page.getByRole('dialog', { name: 'Create Folder' });
+	await dialog4.locator('#folder-name').fill('Отменённый переход');
+	await dialog4.locator('button[type="submit"]').click();
+	await expect.poll(() => caseCalls.length).toBe(3);
+	await dialog4.getByRole('button', { name: 'Close' }).click();
+	await expect(dialog4).toBeHidden();
+	releaseCase();
+	await page.waitForTimeout(150);
+	expect(await page.evaluate(() => (window as any).__goto ?? [])).toEqual([]);
+
+	// Folders disabled: + button disappears while Cases link remains visible
+	await page.evaluate(() => (window as any).moveHarness.setFoldersEnabled(false));
+	await expect(addBtn).toHaveCount(0);
+	await expect(page.getByTestId('custom-cases-link')).toBeVisible();
+});

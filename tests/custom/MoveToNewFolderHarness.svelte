@@ -63,11 +63,14 @@
 		},
 		setFoldersEnabled: (enabled: boolean) => {
 			canUseFolders.set(enabled);
-			config.set({ features: { enable_folders: enabled, enable_channels: false, enable_tool_servers: false } });
+			config.update((c) => ({ ...c, features: { ...c?.features, enable_folders: enabled } }));
 			user.update((u) => ({
 				...u,
 				permissions: { ...u.permissions, features: { folders: enabled } }
 			}));
+		},
+		setCaseEnabled: (enabled: boolean) => {
+			config.update((c) => ({ ...c, custom_ui: { ...c?.custom_ui, case: enabled } }));
 		},
 		getNavbarChatFolderId: () => activeChat?.folder_id ?? null
 	};

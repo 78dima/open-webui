@@ -97,8 +97,9 @@
 	import {
 		completeFolderCreation,
 		moveToNewFolderRequest,
+		openNewFolderCase,
 		type MoveToNewFolderRequest
-	} from '$lib/custom/moveToNewFolder'; // ai-dvokat: create folder from chat move menu
+	} from '$lib/custom/moveToNewFolder'; // ai-dvokat: create folder from chat move menu and «Дела» +
 	import { updateUserSettings } from '$lib/apis/users';
 	import { placeInSection, saveFolderListSettings } from '$lib/utils/folderSections';
 	import { v4 as uuidv4 } from 'uuid';
@@ -299,13 +300,17 @@
 		id: number;
 		show: boolean;
 		moveReq: MoveToNewFolderRequest | null;
+		createCase?: boolean;
 	};
 	let createFolderModals: CreateFolderModalState[] = []; // ai-dvokat: per-open FolderModal state (isolates close/reopen races and Modal.onDestroy)
 	let createFolderModalSession = 0;
 
-	const openCreateFolderModal = (moveReq: MoveToNewFolderRequest | null = null) => {
+	const openCreateFolderModal = (
+		moveReq: MoveToNewFolderRequest | null = null,
+		createCase = false
+	) => {
 		createFolderModalSession += 1;
-		createFolderModals = [{ id: createFolderModalSession, show: true, moveReq }];
+		createFolderModals = [{ id: createFolderModalSession, show: true, moveReq, createCase }];
 	};
 
 	$: if ($moveToNewFolderRequest) {
@@ -684,7 +689,8 @@
 
 	const createFolder = async (
 		{ name, data, meta, parent_id }: any,
-		moveReq: MoveToNewFolderRequest | null = null
+		moveReq: MoveToNewFolderRequest | null = null,
+		modal: CreateFolderModalState | null = null
 	) => {
 		name = name?.trim();
 		if (!name) {
@@ -736,6 +742,28 @@
 			},
 			onError: (msg) => toast.error(msg)
 		});
+		const isModalOpen = () =>
+			!!modal && !sidebarDestroyed && createFolderModals.some((m) => m.id === modal.id && m.show);
+		if (modal?.createCase && isModalOpen()) {
+			await openNewFolderCase(res.id, {
+				customUi: $config?.custom_ui,
+				shouldNavigate: isModalOpen,
+				navigate: async (href) => {
+					modal.show = false;
+					createFolderModals = createFolderModals;
+					chatId.set('');
+					closeMobileSidebar();
+					try {
+						await goto(href);
+					} catch {
+						window.location.assign(href);
+					}
+				},
+				onError: (msg) => {
+					if (!sidebarDestroyed) toast.error(msg);
+				}
+			});
+		}
 		return res;
 	};
 
@@ -1135,7 +1163,9 @@
 		localStorage.setItem('sidebarWidth', String($sidebarWidth));
 	};
 
+	let sidebarDestroyed = false; // ai-dvokat: guard async navigation after unmount
 	onDestroy(() => {
+		sidebarDestroyed = true;
 		if (isResizing) {
 			document.body.style.userSelect = '';
 		}
@@ -1523,7 +1553,10 @@
 
 {#if $config?.features?.enable_folders && ($user?.role === 'admin' || ($user?.permissions?.features?.folders ?? true))}
 	{#each createFolderModals as modal (modal.id)}<!-- ai-dvokat: isolate each FolderModal open -->
-		<FolderModal bind:show={modal.show} onSubmit={(form) => createFolder(form, modal.moveReq)} />
+		<FolderModal
+			bind:show={modal.show}
+			onSubmit={(form) => createFolder(form, modal.moveReq, modal)}
+		/>
 	{/each}
 
 	{#if showOpenDirectory}
@@ -1989,7 +2022,12 @@
 								{/if}
 							{/each}
 						</div>
-						<CustomCasesLink /> <!-- ai-dvokat: «Дела» -->
+						<CustomCasesLink
+							onAddFolder={$config?.features?.enable_folders &&
+							($user?.role === 'admin' || ($user?.permissions?.features?.folders ?? true))
+								? () => openCreateFolderModal(null, true)
+								: null}
+						/> <!-- ai-dvokat: «Дела» -->
 					</div>
 
 					<div class="flex flex-col space-y-1.5" use:sortableSections>

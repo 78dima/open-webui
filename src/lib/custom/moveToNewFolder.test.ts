@@ -2,11 +2,14 @@
 import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+	CASE_CREATE_TIMEOUT_MS,
 	completeFolderCreation,
 	moveToNewFolderRequest,
+	openNewFolderCase,
 	requestMoveChatToNewFolder,
 	type PostCreateDeps
 } from './moveToNewFolder';
+import { CaseApiError, type CaseApi } from './case/api';
 
 function makeDeps(overrides: Partial<PostCreateDeps> = {}): PostCreateDeps {
 	return {
@@ -148,5 +151,111 @@ describe('completeFolderCreation', () => {
 		await expect(completeFolderCreation(deps)).resolves.toBeUndefined();
 		expect(deps.onError).toHaveBeenCalledWith('Error: refresh failed');
 		expect(deps.revealFolders).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('openNewFolderCase', () => {
+	const makeApi = (post: CaseApi['post']) =>
+		({
+			base: '/legal-tools',
+			url: (p: string) => `/legal-tools/${p}`,
+			request: vi.fn(),
+			get: vi.fn(),
+			download: vi.fn(),
+			post
+		}) as CaseApi;
+
+	it('creates case with 15s timeout and navigates when shouldNavigate is true', async () => {
+		const post = vi.fn(async () => ({ case_id: 1, created: true }));
+		const navigate = vi.fn();
+		const onError = vi.fn();
+
+		const ok = await openNewFolderCase('f/1', {
+			customUi: undefined,
+			api: makeApi(post),
+			shouldNavigate: () => true,
+			navigate,
+			onError
+		});
+
+		expect(ok).toBe(true);
+		expect(post).toHaveBeenCalledWith('api/cases/f%2F1', undefined, {
+			timeoutMs: CASE_CREATE_TIMEOUT_MS
+		});
+		expect(CASE_CREATE_TIMEOUT_MS).toBe(15_000);
+		expect(navigate).toHaveBeenCalledWith('/case/f%2F1');
+		expect(onError).not.toHaveBeenCalled();
+	});
+
+	it('skips navigation when shouldNavigate returns false', async () => {
+		const post = vi.fn(async () => ({ case_id: 2, created: true }));
+		const navigate = vi.fn();
+		const onError = vi.fn();
+
+		const ok = await openNewFolderCase('f-2', {
+			customUi: undefined,
+			api: makeApi(post),
+			shouldNavigate: () => false,
+			navigate,
+			onError
+		});
+
+		expect(ok).toBe(true);
+		expect(post).toHaveBeenCalledTimes(1);
+		expect(navigate).not.toHaveBeenCalled();
+		expect(onError).not.toHaveBeenCalled();
+	});
+
+	it('formats 503 detail and no-detail errors cleanly without .: punctuation', async () => {
+		const errors: string[] = [];
+		const navigate = vi.fn();
+
+		const ok503 = await openNewFolderCase('f-3', {
+			customUi: undefined,
+			api: makeApi(async () => {
+				throw new CaseApiError(503, 'unavailable', 'сервис недоступен');
+			}),
+			shouldNavigate: () => true,
+			navigate,
+			onError: (msg) => errors.push(msg)
+		});
+		expect(ok503).toBe(false);
+		expect(errors[0]).toBe(
+			'Папка создана, но не удалось завести дело: сервис недоступен. Откройте «Дела» и нажмите «Завести дело».'
+		);
+
+		const okNet = await openNewFolderCase('f-4', {
+			customUi: undefined,
+			api: makeApi(async () => {
+				throw new CaseApiError(0, 'network');
+			}),
+			shouldNavigate: () => true,
+			navigate,
+			onError: (msg) => errors.push(msg)
+		});
+		expect(okNet).toBe(false);
+		expect(errors[1]).toBe(
+			'Папка создана, но не удалось завести дело. Откройте «Дела» и нажмите «Завести дело».'
+		);
+		expect(navigate).not.toHaveBeenCalled();
+	});
+
+	it('catches navigate rejection cleanly without throwing', async () => {
+		const onError = vi.fn();
+
+		const ok = await openNewFolderCase('f-5', {
+			customUi: undefined,
+			api: makeApi(async () => ({ case_id: 5, created: true })),
+			shouldNavigate: () => true,
+			navigate: async () => {
+				throw new Error('chunk load failed');
+			},
+			onError
+		});
+
+		expect(ok).toBe(false);
+		expect(onError).toHaveBeenCalledWith(
+			'Папка создана, но не удалось завести дело. Откройте «Дела» и нажмите «Завести дело».'
+		);
 	});
 });
