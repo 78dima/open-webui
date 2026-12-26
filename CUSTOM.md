@@ -1,5 +1,9 @@
 # ai-dvokat UI — текущее состояние
 
+**26.12.2026: на ветке `ai-dvokat-0.14` опубликованы Пакет 4 (`36a90ca4d942`, потоковый `external_loader.py` и строгий boolean `eventConfirmation.ts`) и функция «Новая папка» из меню перемещения чата (`26374ba2f266`, `cherry-pick` `f7ee591c08`). GitHub Actions на форке снова работает (`51864472837`, `51871468123`). Актуальный dev-образ: `ghcr.io/78dima/open-webui-legal:0.14.3-ai1-26374ba2f266` (`sha256:d4c1068ad02583d45d890af48a97acdda7da1263104cc0a13a8609f1f1d23844`). Пройдены `31` Python unittest, `16/16` (`170`) Vitest, `230 passed, 1 skipped` Playwright; worktree `ai-dvokat-ui-move-to-new-folder` и ветка `custom/move-to-new-folder` удалены. Прод остаётся на `0.14.3-ai2-20261221`.**
+
+Исторические записи ниже:
+
 **21.12.2026: ветка `ai-dvokat-0.14` перенесена с `v0.13.0` (`c38885a1a`) на upstream `v0.14.3` (`dd63cdd5ee`). 11 штатных файлов возвращены к чистому upstream `v0.14.3`, внедрен карточный редизайн окна «Настройки» (Вариант 1, Подход B, `src/lib/custom/settings.css`, десктоп `840x616`, админка `1140x740`, мобильная двухшаговая шторка, темная тема). Опубликованы тег `0.14.3-ai1-20261221` (коммит сборки `6f8824f04a`) и образы `ghcr.io/78dima/open-webui-legal:0.14.3-ai1-20261221` / `0.14.3-ai1-dev` (`sha256:75dafdef2a240bacbaaa24df75790bf815f92d9ea7cd25b1f54e39412f607814`). Пройдены `23/23` Python unittest, `159/159` Vitest, `223/223` Playwright (`1` skipped) и боевой `e2e.sh --kplus`.**
 
 Исторические записи ниже:
@@ -643,3 +647,8 @@ ai-dvokat; ручка строк проходит по уже открытому
 - `src/lib/custom/eventConfirmation.ts` + `src/lib/components/chat/Chat.svelte`: общие помощники `eventConfirmState` и `eventConfirmResult` приводят состояние `type === 'confirmation'` (сброс `eventConfirmationInputValue = ''`, пустые `inputPlaceholder`/`inputType`/`inputOptions`) и `type === 'input'`; обработчик `<EventConfirmDialog on:confirm>` передаёт строго булево `true` для обычного подтверждения (`eventConfirmResult(eventConfirmationInput, e.detail)`). Отмена по-прежнему передаёт `false`.
 - Поскольку в этом пакете изменены и бэкенд (`external_document.py`), и фронтенд (`Chat.svelte`), публикация требует полной сборки образа UI (`.github/workflows/build-image.yml`, публикация тега `0.14.3-ai1-<12 символов SHA>`) согласованно с правкой `owui/functions/legal_workflows.py` (`return answer is True`). `deploy/case-layer/build.sh` отклоняет Svelte, а `deploy/ui-layer/build.sh` отклоняет изменения бэкенда в том же диапазоне коммитов. Перед вебхуком `ai-dvokat` необходимо закрепить новый опубликованный `OWUI_IMAGE_TAG` в источнике Dokploy dev.
 - Поведенческая проверка диалога в реальном Chromium: `tests/custom/EventConfirmHarness.svelte` + `tests/custom/config.spec.ts` (`?event-confirm`).
+
+### Публикация образов 26.12.2026 (Пакет 4 и «Новая папка» из меню чата)
+
+- **Пакет 4 (`36a90ca4d942`, 9 файлов):** CI `51864472837` (`success`, `workflow_dispatch`), образ `ghcr.io/78dima/open-webui-legal:0.14.3-ai1-36a90ca4d942` (`sha256:d97a2664a35bfca047c9af8248a097d5cb5135dd6dd20323f511e0b1255987cf`); оставлен на VPS для быстрого отката dev.
+- **«Новая папка» из меню перемещения чата (`26374ba2f266`, `cherry-pick` `f7ee591c08`):** в `tests/custom/harness.ts` сохранены `?event-confirm` и `?move-to-new-folder`; CI `51871468123` (`success`, автозапуск по `push`), образ `ghcr.io/78dima/open-webui-legal:0.14.3-ai1-26374ba2f266` (`sha256:d4c1068ad02583d45d890af48a97acdda7da1263104cc0a13a8609f1f1d23844`) выложен на dev (`OWUI_IMAGE_TAG`). Тесты: `31` unittest, `16/16` (`170`) Vitest, `230 passed, 1 skipped` Playwright. Временный worktree `/home/dev/ai-dvokat-ui-move-to-new-folder` и ветка `custom/move-to-new-folder` удалены.
