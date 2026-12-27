@@ -152,7 +152,7 @@ class CallSitesTest(unittest.TestCase):
 
     def test_config_announces_the_feature(self):
         """bootstrap of ai-dvokat refuses the case step without this marker (an ai8 image)."""
-        self.assertEqual(case.FEATURES, ('case_folder_v1',))
+        self.assertEqual(case.FEATURES, ('case_folder_v1', 'job_fallback_delivery'))
         src = self.read("main.py")
         self.assertIn("from open_webui.custom.case import FEATURES as CASE_FEATURES", src)
         body = src[src.index("async def get_app_config("):]

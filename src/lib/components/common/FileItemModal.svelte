@@ -67,6 +67,9 @@
 		panzoomRef?.reset();
 	};
 
+	$: isLegalToolsLink =
+		item?.type === 'file' && !item?.id && Boolean(item?.url?.startsWith('/legal-tools/'));
+
 	$: isPDF =
 		item?.meta?.content_type === 'application/pdf' ||
 		(item?.name && item?.name.toLowerCase().endsWith('.pdf'));
@@ -200,6 +203,19 @@
 			}
 			loading = false;
 		} else if (item?.type === 'file') {
+			// ai-dvokat: permanent /legal-tools/ artifact links have no OWUI file id
+			if (isLegalToolsLink) {
+				fileContent = '';
+				excelWorkbook = null;
+				excelError = false;
+				docxData = null;
+				docxError = false;
+				pptxSlides = [];
+				pptxError = false;
+				loading = false;
+				await tick();
+				return;
+			}
 			loading = true;
 
 			const file = await getFileById(getAccessToken(), item.id).catch((e) => {
@@ -250,7 +266,7 @@
 					<div class="text-sm font-medium dark:text-base-100">
 						<a
 							href={item?.type === 'file'
-								? item?.url?.startsWith('http')
+								? item?.url?.startsWith('http') || item?.url?.startsWith('/legal-tools/')
 									? item.url
 									: `${WEBUI_API_BASE_URL}/files/${item?.id ?? item?.tempId}/content`
 								: item?.type === 'collection' && item?.id
@@ -353,6 +369,18 @@
 					</div>
 				{/if}
 
+				{#if isLegalToolsLink}
+					<div class="py-4 text-sm text-base-600 dark:text-base-300">
+						<a
+							href={item.url}
+							target="_blank"
+							rel="noreferrer"
+							class="underline font-medium text-base-900 dark:text-base-100"
+						>
+							{$i18n.t('Download')} {item?.name ?? 'File'}
+						</a>
+					</div>
+				{:else}
 				{#if isAudio || isPDF || isExcel || isCode || isMarkdown || isDocx || isPptx}
 					<div
 						class="flex mb-2.5 scrollbar-none overflow-x-auto w-full border-b border-base-50 dark:border-base-850/30 text-center text-sm font-normal bg-transparent dark:text-base-200"
@@ -536,6 +564,7 @@
 							{(item?.file?.data?.content ?? '').trim() || $i18n.t('No content')}
 						</div>
 					{/if}
+				{/if}
 				{/if}
 			{:else}
 				<div class="flex items-center justify-center py-6">

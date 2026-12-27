@@ -46,6 +46,7 @@ from starsessions.stores.redis import RedisStore
 from open_webui.utils.machines import machine_id_of, normalize_machine_id
 from open_webui.config import CUSTOM_UI  # ai-dvokat: public UI configuration
 from open_webui.custom.case import FEATURES as CASE_FEATURES  # ai-dvokat: image features for bootstrap
+from open_webui.custom import job_delivery as custom_job_delivery  # ai-dvokat: conditional fallback job delivery
 from open_webui.config import (
     BROWSER_SESSION_IDLE_SECONDS,
     BYPASS_ADMIN_ACCESS_CONTROL,
@@ -854,6 +855,7 @@ if ENABLE_RUNTIMES:
     app.include_router(runtimes.router, prefix='/api/v1/runtimes', tags=['runtimes'])
 app.include_router(automations.router, prefix='/api/v1/automations', tags=['automations'])
 app.include_router(calendar.router, prefix='/api/v1/calendars', tags=['calendars'])
+app.include_router(custom_job_delivery.router, prefix='/api/v1/custom', tags=['custom'])  # ai-dvokat: F16 job delivery
 
 # SCIM 2.0 API for identity management
 if ENABLE_SCIM:

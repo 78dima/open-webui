@@ -1,5 +1,7 @@
 # ai-dvokat UI — текущее состояние
 
+**26.12.2026 (Пакет 5 + корректирующий проход, не закоммичено): добавлен условный атомарный эндпоинт запасной доставки `POST /api/v1/custom/chats/{chat_id}/messages/{message_id}/deliver` (`backend/open_webui/custom/job_delivery.py`: строгая проверка автора хода даже для владельца общего чата, `row.chat_id == chat_id`, точное соответствие модели `WORKFLOW_MODEL_BY_KIND[job_kind]`, безопасная замена неизменённого `waiting_input` того же задания/автора без дочерних ходов на `final`, `await get_event_emitter` только подтверждённому автору с защитой от 500 после commit), флаг `job_fallback_delivery` в `custom/case.py` `FEATURES` (проверяется `release-check.py`), подключение роутера в `backend/open_webui/main.py` и безопасная обработка ссылок `/legal-tools/` без `item.id` в `src/lib/components/common/FileItemModal.svelte`.**
+
 **26.12.2026: на ветке `ai-dvokat-0.14` опубликованы Пакет 4 (`36a90ca4d942`, потоковый `external_loader.py` и строгий boolean `eventConfirmation.ts`) и функция «Новая папка» из меню перемещения чата (`26374ba2f266`, `cherry-pick` `f7ee591c08`). GitHub Actions на форке снова работает (`51864472837`, `51871468123`). Актуальный dev-образ: `ghcr.io/78dima/open-webui-legal:0.14.3-ai1-26374ba2f266` (`sha256:d4c1068ad02583d45d890af48a97acdda7da1263104cc0a13a8609f1f1d23844`). Пройдены `31` Python unittest, `16/16` (`170`) Vitest, `230 passed, 1 skipped` Playwright; worktree `ai-dvokat-ui-move-to-new-folder` и ветка `custom/move-to-new-folder` удалены. Прод остаётся на `0.14.3-ai2-20261221`.**
 
 Исторические записи ниже:
@@ -52,7 +54,9 @@ docker compose --env-file ~/ai-dvokat/.env -p legal-assistant \
 | --- | --- |
 | `backend/open_webui/config.py` | Импорт custom/ui.py и чтение CUSTOM_UI |
 | `backend/open_webui/env.py` | Импорт custom_webui_name и бренд имени API/PWA |
-| `backend/open_webui/main.py` | Импорт CUSTOM_UI и поле custom_ui в /api/config; дело и тома (0.13.0-ai9): поле `custom_features` (`custom/case.py` `FEATURES`) — признак правки для bootstrap ai-dvokat |
+| `backend/open_webui/main.py` | Импорт CUSTOM_UI и поле custom_ui в /api/config; дело и тома (0.13.0-ai9): поле `custom_features` (`custom/case.py` `FEATURES`, включая `job_fallback_delivery` из Пакета 5.6); подключение роутера `custom/job_delivery.py` |
+| `backend/open_webui/custom/job_delivery.py` | Условная атомарная запасная доставка ответа задания `POST /api/v1/custom/chats/{chat_id}/messages/{message_id}/deliver` под `Chats._chat_transaction` (не перезаписывает заполненное сообщение, не воскрешает удалённый чат/сообщение) |
+| `src/lib/components/common/FileItemModal.svelte` | Корректная работа предпросмотра и скачивания относительных ссылок `/legal-tools/` без `item.id` |
 | `backend/open_webui/utils/middleware.py` | Дело и тома (0.13.0-ai9): проверенная папка чата в `metadata['folder_id']` после блока папки (`custom/case.py`, `verified_chat_folder_id`) и та же — в `request.state.metadata` (`share_with_request_state`: Pipe получает метаданные, слитые поверх копии хода); `<attached_knowledge>` не вставляется, если фильтр выключил `knowledge` (`metadata['builtin_tools_off']`) |
 | `backend/open_webui/utils/tools.py` | Дело и тома: `is_builtin_tool_enabled` в `get_builtin_tools` учитывает `metadata['builtin_tools_off']` (выключатель категорий на ход) |
 | `backend/open_webui/utils/headers.py` | Дело и тома: подстановка `{{FOLDER_ID}}` (проверенная папка из metadata) для заголовков сервера инструментов |

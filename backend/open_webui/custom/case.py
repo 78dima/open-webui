@@ -18,7 +18,8 @@ BUILTIN_TOOLS_OFF = 'builtin_tools_off'
 # only on an image that has it. Without it (0.13.0-ai8) the folder reaches filters on the first turn only and the switch
 # below is not read; image labels are not visible through the API, the version string is upstream's.
 FEATURE = 'case_folder_v1'
-FEATURES = (FEATURE,)
+JOB_DELIVERY_FEATURE = 'job_fallback_delivery'
+FEATURES = (FEATURE, JOB_DELIVERY_FEATURE)
 
 
 async def verified_chat_folder_id(
