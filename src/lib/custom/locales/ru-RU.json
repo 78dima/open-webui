@@ -22,7 +22,8 @@
       "Sign out of account": "Выйти из аккаунта",
       "End the current session. You will need to sign in again.": "Завершите текущую сессию. Для повторного входа потребуется авторизация.",
       "Delete All": "Удалить все",
-      "settings.personal.dataControls.deleteAllChats.label": "Удалить все чаты"
+      "settings.personal.dataControls.deleteAllChats.label": "Удалить все чаты",
+      "Querying": "Поиск по материалам"
     },
     "licenses": "Лицензии и уведомления об авторских правах"
   },

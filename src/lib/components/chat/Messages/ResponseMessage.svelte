@@ -10,6 +10,7 @@
 	import { toast } from 'svelte-sonner';
 
 	import { createEventDispatcher, onDestroy } from 'svelte';
+	import { visibleStatusHistory } from '$lib/custom/statusHistory'; // ai-dvokat: hide empty queries_generated
 	import { onMount, tick, getContext } from 'svelte';
 	import type { Writable } from 'svelte/store';
 	import type { i18n as i18nType, t } from 'i18next';
@@ -90,17 +91,21 @@
 		role: string;
 		statusHistory?: {
 			done: boolean;
+			hidden?: boolean;
 			action: string;
 			description: string;
 			urls?: string[];
 			query?: string;
+			queries?: string[];
 		}[];
 		status?: {
 			done: boolean;
+			hidden?: boolean;
 			action: string;
 			description: string;
 			urls?: string[];
 			query?: string;
+			queries?: string[];
 		};
 		done: boolean;
 		error?: boolean | { content: string };
@@ -233,11 +238,11 @@
 	$: responseTimestamp = message?.meta?.response_ended_at ?? message?.timestamp;
 
 	$: parentMessage = history.messages[message?.parentId];
-	$: statusEntries = message?.statusHistory ?? [...(message?.status ? [message?.status] : [])];
+	$: rawStatusEntries = message?.statusHistory ?? [...(message?.status ? [message?.status] : [])];
+	$: statusEntries = visibleStatusHistory(rawStatusEntries); // ai-dvokat: filter empty queries_generated
 	$: hasVisibleStatus =
 		(model?.info?.meta?.capabilities?.status_updates ?? true) &&
-		statusEntries.length > 0 &&
-		!(statusEntries.at(-1)?.hidden ?? false);
+		statusEntries.length > 0;
 	$: visibleResponseContent =
 		getOutputText(message.output) || removeAllDetails(message.content ?? '');
 	$: hasResponseContent = Boolean((message.content ?? '').trim() || message.output?.length);
@@ -799,8 +804,8 @@
 			<div>
 				<div class="chat-{role} w-full min-w-full">
 					<div>
-						{#if model?.info?.meta?.capabilities?.status_updates ?? true}
-							<StatusHistory statusHistory={message?.statusHistory} />
+						{#if hasVisibleStatus}
+							<StatusHistory statusHistory={statusEntries} />
 						{/if}
 
 						{#if message?.files && message.files?.filter( (f) => ['image', 'video', 'file'].includes(f.type) ).length > 0}

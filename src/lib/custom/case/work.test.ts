@@ -11,7 +11,6 @@ import { CaseApiError, createCaseApi, type CaseApi } from './api';
 import {
 	SECTION_WORK,
 	WAIT_KEYS,
-	caseView,
 	chronologyReread,
 	pausedNow,
 	runParts,
@@ -619,27 +618,8 @@ describe('Н-1: вид дела от сервиса — одно правило 
 			work: { ...work({ cards: 3, read: 1 }), paused_groups: ['read'], view: view('runs') as any }
 		};
 		expect(pausedNow(runs)).toBe(false);
-	});
-
-	it('без поля view (прежний сервис) — прежнее правило; без work — вида нет', () => {
-		expect(caseView(ready)).toBeNull();
-		expect(caseView({ ...ready, work: work({ cards: 1 }) })?.kind).toBe('runs');
-		expect(caseView({ ...ready, work: work({ cards: 1 }, 0, true) })?.kind).toBe('stalled');
 		const paused = { reason: 'budget', since: '2026-11-23T10:00:00+00:00', until: null, groups: null };
-		expect(caseView({ ...ready, paused, work: work({ cards: 1 }) })).toEqual(
-			view('paused', { reason: 'budget', since: paused.since })
-		);
 		expect(pausedNow({ ...ready, paused, work: work({ cards: 1 }) })).toBe(true);
-		expect(
-			caseView({
-				...ready,
-				work: { ...work({}), waiting: { cards: 1 }, waiting_reasons: { cards: ['http_429'] } }
-			})
-		).toEqual(view('waiting', { reasons: ['http_429'] }));
-		expect(caseView({ ...ready, work: work({}, 2) })).toEqual(view('ready', { sweeps: 2 }));
-		// вид от сервиса берётся как есть
-		const v = view('paused', { reason: 'manual' }) as any;
-		expect(caseView({ ...ready, work: { ...work({ cards: 1 }), view: v } })).toBe(v);
 	});
 
 	it('«Мои дела»: отметка по виду дела; пауза и ожидание — с причиной; проход — отдельно; опрос 15 / 30 с / нет', () => {

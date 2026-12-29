@@ -548,32 +548,6 @@ export function viewWhy(
 	}
 	return '';
 }
-/** Вид дела: от сервиса (`work.view`, Н-1); прежний сервис без поля — по прежним признакам `work` и `paused`; без
- *  `work` — null (страница живёт по прежним правилам). */
-export function caseView(data: Pick<CaseData, 'work' | 'paused'> | null | undefined): CaseView | null {
-	const work = data?.work;
-	if (!work) return null;
-	if (work.view) return work.view;
-	const sweeps = work.sweeps ?? 0;
-	const base = { reason: null, since: null, reasons: [] as string[], sweeps };
-	if (workActive(data, WORK_PROCESSING)) {
-		if (work.stalled) return { ...base, kind: 'stalled' };
-		if (isPausedFor(data, WORK_PROCESSING)) {
-			return {
-				...base,
-				kind: 'paused',
-				reason: data?.paused?.reason ?? null,
-				since: data?.paused?.since ?? null
-			};
-		}
-		return { ...base, kind: 'runs' };
-	}
-	if (workWaiting(data, WORK_PROCESSING)) {
-		const reasons = [...new Set(WORK_PROCESSING.flatMap((g) => work.waiting_reasons?.[g] ?? []))];
-		return { ...base, kind: 'waiting', reasons: reasons.length ? reasons : (work.wait_reasons ?? []) };
-	}
-	return { ...base, kind: 'ready' };
-}
 /** Работа названных групп словами сервиса (`work_part_<группа>`), по порядку цепочки; без строки — группа молчит. */
 export function workParts(
 	work: Work | null | undefined,
