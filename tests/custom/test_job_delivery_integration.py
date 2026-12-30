@@ -86,6 +86,7 @@ class JobDeliveryIntegrationTest(unittest.TestCase):
             return emit
 
         app = FastAPI()
+        app.state.redis = None
         app.include_router(job_delivery.router, prefix='/api/v1/custom')
         app.dependency_overrides[get_verified_user] = lambda: current_user['u']
 

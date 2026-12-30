@@ -6,7 +6,9 @@ Writes into an EXISTING assistant message row under Chats._chat_transaction:
 - 409 when row role is not 'assistant' or model_id does not match WORKFLOW_MODEL_BY_KIND[job_kind];
 - no-op {"updated": False, "reason": "already_populated"} when content, output, files,
   sources, or done=True is already present, EXCEPT replacing an unchanged waiting_input
-  placeholder written by the same job, kind, and author with no child turns.
+  placeholder written by the same job, kind, and author with no child turns;
+- no-op {"updated": False, "reason": "generation_active"} for waiting_input while the Pipe is still
+  running: it is showing the choice dialog in this message and will write the answer itself.
 
 Socket events are emitted strictly after the DB transaction commits, only to the verified author.
 """
@@ -19,12 +21,13 @@ import time
 import uuid
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from open_webui.models.chat_messages import ChatMessage
 from open_webui.models.chats import Chats
+from open_webui.runs import has_active_runs
 from open_webui.socket.main import get_event_emitter
 from open_webui.utils.auth import get_verified_user
 
@@ -115,6 +118,7 @@ def _can_replace_waiting_input(row: Any, form: JobDeliverForm, user_id: str, *, 
 
 @router.post('/chats/{chat_id}/messages/{message_id}/deliver')
 async def deliver_job_message(
+    request: Request,
     chat_id: str,
     message_id: str,
     form: JobDeliverForm,
@@ -149,6 +153,10 @@ async def deliver_job_message(
             has_children = (await session.execute(child_stmt)).first() is not None
             if not _can_replace_waiting_input(row, form, user.id, has_children=has_children):
                 return {'updated': False, 'reason': 'already_populated'}
+        # shortcut: the worker does not ask again, so an Open WebUI restart while the dialog is open (up to 180 s)
+        # leaves the message empty; add a deferred delivery in the worker if that shows up in practice
+        if form.stage == 'waiting_input' and await has_active_runs(request.app.state.redis, chat_id):
+            return {'updated': False, 'reason': 'generation_active'}
 
         clean_content = Chats._clean_null_bytes(form.content)
         row.content = clean_content

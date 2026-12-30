@@ -15,6 +15,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).parents[2]
 JOB_1 = '11111111-1111-4111-8111-111111111111'
 JOB_2 = '22222222-2222-4222-8222-222222222222'
+REQUEST = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(redis=None)))
 
 
 class _FakeExc(Exception):
@@ -58,6 +59,7 @@ def _load_module(state: dict, emitted: list):
     fastapi_mod.APIRouter = lambda: SimpleNamespace(post=lambda _p: (lambda fn: fn))
     fastapi_mod.Depends = lambda x: x
     fastapi_mod.HTTPException = _FakeExc
+    fastapi_mod.Request = object
 
     pydantic_mod = types.ModuleType('pydantic')
 
@@ -100,6 +102,12 @@ def _load_module(state: dict, emitted: list):
             return obj
 
     chats_mod.Chats = _Chats
+    runs_mod = types.ModuleType('open_webui.runs')
+
+    async def _has_active_runs(_redis, chat_id):
+        return chat_id in state.get('active_chats', set())
+
+    runs_mod.has_active_runs = _has_active_runs
     sock_mod = types.ModuleType('open_webui.socket')
     sock_main_mod = types.ModuleType('open_webui.socket.main')
 
@@ -121,6 +129,7 @@ def _load_module(state: dict, emitted: list):
         'fastapi': fastapi_mod, 'pydantic': pydantic_mod, 'sqlalchemy': sa_mod,
         'open_webui': owui_mod, 'open_webui.models': models_mod,
         'open_webui.models.chat_messages': cm_mod, 'open_webui.models.chats': chats_mod,
+        'open_webui.runs': runs_mod,
         'open_webui.socket': sock_mod, 'open_webui.socket.main': sock_main_mod,
         'open_webui.utils': utils_mod, 'open_webui.utils.auth': auth_mod,
     }
@@ -167,37 +176,37 @@ class JobDeliveryTest(unittest.TestCase):
         # Owner cannot write into collaborator's turn
         mod, _st, em = self._setup(row=_row(user_id='collab'), writers={'collab'})
         with self.assertRaises(_FakeExc) as ctx:
-            asyncio.run(mod.deliver_job_message('c1', 'm1', mod.JobDeliverForm(content='x'), SimpleNamespace(id='owner')))
+            asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(content='x'), SimpleNamespace(id='owner')))
         self.assertEqual(ctx.exception.status_code, 403)
         self.assertEqual(em, [])
 
         # Collaborator without write access gets 403
         mod, _st, _em = self._setup(row=_row(user_id='collab'), writers=set())
         with self.assertRaises(_FakeExc) as ctx:
-            asyncio.run(mod.deliver_job_message('c1', 'm1', mod.JobDeliverForm(content='x'), SimpleNamespace(id='collab')))
+            asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(content='x'), SimpleNamespace(id='collab')))
         self.assertEqual(ctx.exception.status_code, 403)
 
         # Collaborator with write access succeeds and emitter targets collaborator
         mod, _st, em = self._setup(row=_row(user_id='collab'), writers={'collab'})
-        res = asyncio.run(mod.deliver_job_message('c1', 'm1', mod.JobDeliverForm(content='ok'), SimpleNamespace(id='collab')))
+        res = asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(content='ok'), SimpleNamespace(id='collab')))
         self.assertEqual(res, {'updated': True})
         self.assertTrue(all(info['user_id'] == 'collab' and tx == 1 for info, _e, _u, tx in em))
 
         # Row belonging to another chat returns 404
         mod, _st, _em = self._setup(row=_row(chat_id='other-chat'))
         with self.assertRaises(_FakeExc) as ctx:
-            asyncio.run(mod.deliver_job_message('c1', 'm1', mod.JobDeliverForm(content='x'), SimpleNamespace(id='owner')))
+            asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(content='x'), SimpleNamespace(id='owner')))
         self.assertEqual(ctx.exception.status_code, 404)
 
     def test_exact_model_kind_and_emitter_failure(self):
         mod, _st, _em = self._setup(row=_row(model_id='legal_workflows.contract_review'))
         with self.assertRaises(_FakeExc) as ctx:
-            asyncio.run(mod.deliver_job_message('c1', 'm1', mod.JobDeliverForm(job_kind='draft_document', content='x'), SimpleNamespace(id='owner')))
+            asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(job_kind='draft_document', content='x'), SimpleNamespace(id='owner')))
         self.assertEqual(ctx.exception.status_code, 409)
 
         mod, st, _em = self._setup(row=_row())
         st['emitter_error'] = True
-        res = asyncio.run(mod.deliver_job_message('c1', 'm1', mod.JobDeliverForm(content='ok'), SimpleNamespace(id='owner')))
+        res = asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(content='ok'), SimpleNamespace(id='owner')))
         self.assertEqual(res, {'updated': True})
         self.assertEqual(st['tx_committed'], 1)
 
@@ -209,7 +218,7 @@ class JobDeliveryTest(unittest.TestCase):
         # Same job, unchanged question, no children -> replaced with final report
         row = _row(content=question, done=True, meta=dict(meta_wait))
         mod, _st, _em = self._setup(row=row)
-        res = asyncio.run(mod.deliver_job_message('c1', 'm1', mod.JobDeliverForm(job_id=JOB_1, job_kind='draft_document', stage='final', content='Готовый иск'), SimpleNamespace(id='owner')))
+        res = asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(job_id=JOB_1, job_kind='draft_document', stage='final', content='Готовый иск'), SimpleNamespace(id='owner')))
         self.assertEqual(res, {'updated': True})
         self.assertEqual(row.content, 'Готовый иск')
         self.assertEqual(row.meta['legal_tools_delivery']['stage'], 'final')
@@ -224,9 +233,29 @@ class JobDeliveryTest(unittest.TestCase):
         ]
         for b_row, jid, has_ch in blocked:
             mod, _st, em = self._setup(row=b_row, has_children=has_ch)
-            res = asyncio.run(mod.deliver_job_message('c1', 'm1', mod.JobDeliverForm(job_id=jid, job_kind='draft_document', stage='final', content='Late'), SimpleNamespace(id='owner')))
+            res = asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(job_id=jid, job_kind='draft_document', stage='final', content='Late'), SimpleNamespace(id='owner')))
             self.assertEqual(res, {'updated': False, 'reason': 'already_populated'})
             self.assertEqual(em, [])
+
+    def test_waiting_input_does_not_close_message_while_pipe_shows_dialog(self):
+        form = {'job_kind': 'draft_document', 'stage': 'waiting_input', 'content': 'Выберите тип документа: иск.'}
+        row = _row()
+        mod, st, em = self._setup(row=row)
+        st['active_chats'] = {'c1'}
+        res = asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(**form), SimpleNamespace(id='owner')))
+        self.assertEqual(res, {'updated': False, 'reason': 'generation_active'})
+        self.assertEqual((row.content, row.done, em), ('', False, []))
+
+        # No Pipe in the chat: the question is delivered
+        st['active_chats'] = set()
+        res = asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(**form), SimpleNamespace(id='owner')))
+        self.assertEqual(res, {'updated': True})
+        self.assertTrue(row.done)
+
+        # A finished job is delivered as before, whatever else runs in the chat
+        st['active_chats'] = {'c1'}
+        res = asyncio.run(mod.deliver_job_message(REQUEST, 'c1', 'm1', mod.JobDeliverForm(job_kind='draft_document', stage='final', content='Готовый иск'), SimpleNamespace(id='owner')))
+        self.assertEqual(res, {'updated': True})
 
 
 if __name__ == '__main__':
