@@ -2,9 +2,10 @@
 	import StaleNote from './StaleNote.svelte';
 	// ai-dvokat: «Замена тома» (макет K-replace; опись § 2.12): чем повторно загруженный файл тома отличается от
 	// прежнего — плитки счёта, листы добавленные, не найденные, изменённые, не сверенные; «Заменить файл тома» со
-	// своим окном подтверждения (право записи). Ручки `GET …/deltas`, `POST …/deltas/<id>/replace`. Перечитывается
-	// вместе с обзором дела; раскрытые списки — состояние компонента. Поведение — прежний `sections/whatsnew.js`.
+	// своим окном подтверждения (право записи). Ручки `GET …/deltas`, `POST …/deltas/<id>/replace-confirmed`.
 	import { onDestroy } from 'svelte';
+	import { get } from 'svelte/store';
+	import { CaseApiError } from '$lib/custom/case/api';
 	import type { CaseState } from '$lib/custom/case/casestore';
 	import { SECTION_WORK, splitLabel, when, workWatcher } from '$lib/custom/case/casepage';
 	import { createLoader } from '$lib/custom/case/loader';
@@ -26,11 +27,30 @@
 		more?: number;
 		places?: { kind: string; old: Side; new: Side }[];
 	};
+	type Impact = {
+		documents: number;
+		edited_documents: number;
+		facts: number;
+		manual_facts: number;
+		fact_continuations: number;
+		deadlines: number;
+		confirmed_deadlines: number;
+		hidden_deadlines: number;
+		text_edited_pages: number;
+	};
+	type FileInfo = {
+		file_id?: number | null;
+		filename: string | null;
+		pages: number;
+		removed?: boolean;
+		edited_documents?: number;
+		created_at?: string | null;
+	};
 	type Delta = {
 		id: number;
 		volume_label: string | null;
-		old: { filename: string | null; pages: number; removed?: boolean; edited_documents?: number };
-		new: { filename: string | null; pages: number; removed?: boolean };
+		old: FileInfo;
+		new: FileInfo;
 		same: number;
 		added: Sheet[];
 		removed: Sheet[];
@@ -41,6 +61,8 @@
 		noisy?: { new: Sheet }[];
 		single_reading?: number;
 		replaceable?: boolean;
+		revision?: string | null;
+		impact?: Impact | null;
 		replaced_at?: string | null;
 		replaced_by?: string | null;
 		replaced_by_name?: string | null;
@@ -104,18 +126,129 @@
 		return sheetHref(state, side.page_id, `?hl=${side.start}-${side.end}`);
 	};
 	const labels = (list: Sheet[]) => list.map((x) => x.label).join('; ');
+	const fileName = (f: FileInfo, other?: FileInfo | null) => {
+		const base = f.filename || '—';
+		if (other && f.filename && other.filename === f.filename && f.file_id) {
+			const tag = S.whatsnew_replace_file_id
+				? fmt(S.whatsnew_replace_file_id, { id: f.file_id })
+				: `#${f.file_id}`;
+			const at = f.created_at ? `, ${when(f.created_at)}` : '';
+			return `${base} (${tag}${at})`;
+		}
+		return base;
+	};
 
 	let target: Delta | null = null;
+	let targetRevision: string | null = null;
 	let confirmOpen = false;
+	let dialogStale = false;
+	// Держим состояние выполняемой операции в разделе: FormDialog сбрасывает busy при закрытии (Esc / Отмена).
+	let inflight: { deltaId: number; revision: string; token: number } | null = null;
+	let opSeq = 0;
+	let postState:
+		| null
+		| 'replaced_refresh_failed'
+		| 'refresh_failed'
+		| 'unknown_refresh_failed' = null;
+	let accessBlocked = false;
+
+	$: if (confirmOpen && target && !inflight && !dialogStale) {
+		const live = deltas.find((x) => x.id === target!.id);
+		if (
+			!live ||
+			live.replaced_at ||
+			!live.replaceable ||
+			!live.revision ||
+			live.revision !== targetRevision
+		) {
+			dialogStale = true;
+		}
+	}
+
 	const ask = (d: Delta) => {
+		if (
+			inflight ||
+			postState ||
+			accessBlocked ||
+			d.replaced_at ||
+			!d.replaceable ||
+			!d.revision
+		) {
+			return;
+		}
 		target = d;
+		targetRevision = d.revision;
+		dialogStale = false;
 		confirmOpen = true;
 	};
+
+	async function retryRead() {
+		await loader.refresh(true);
+		const err = get(loader.error) as CaseApiError | null;
+		if (!err) {
+			const wasReplaced = postState === 'replaced_refresh_failed';
+			postState = null;
+			if (wasReplaced) caseToast(S.whatsnew_replace_done);
+		} else if (err instanceof CaseApiError && (err.status === 403 || err.status === 404)) {
+			accessBlocked = true;
+		}
+	}
+
 	async function replace() {
-		if (!target) return;
-		await state.api.post(casePath(state, `/deltas/${target.id}/replace`));
-		caseToast(S.whatsnew_replace_done);
-		void loader.refresh(true);
+		if (inflight || dialogStale || accessBlocked || !target || !targetRevision) return true;
+		const op = { deltaId: target.id, revision: targetRevision, token: ++opSeq };
+		inflight = op;
+		try {
+			await state.api.post(casePath(state, `/deltas/${op.deltaId}/replace-confirmed`), {
+				expected_revision: op.revision
+			});
+			await loader.refresh(true);
+			if (get(loader.error)) {
+				postState = 'replaced_refresh_failed';
+				confirmOpen = false;
+				return;
+			}
+			postState = null;
+			caseToast(S.whatsnew_replace_done);
+			return;
+		} catch (e) {
+			const status = e instanceof CaseApiError ? e.status : -1;
+			if (status === 403 || status === 404) {
+				accessBlocked = true;
+				await loader.refresh(true);
+				dialogStale = true;
+				throw e;
+			}
+			if (status === 503) {
+				await loader.refresh(true);
+				dialogStale = true;
+				throw e;
+			}
+			if (status === 409) {
+				await loader.refresh(true);
+				if (get(loader.error)) postState = 'refresh_failed';
+				dialogStale = true;
+				throw e;
+			}
+			// Неизвестный исход (обрыв, таймаут, 500): перечитываем, не повторяя POST автоматически.
+			await loader.refresh(true);
+			if (get(loader.error)) {
+				postState = 'unknown_refresh_failed';
+				dialogStale = true;
+				confirmOpen = false;
+				return;
+			}
+			const after = get(answer)?.deltas?.find((x) => x.id === op.deltaId);
+			if (after?.replaced_at) {
+				postState = null;
+				caseToast(S.whatsnew_replace_done);
+				return;
+			}
+			dialogStale = true;
+			throw new Error(S.whatsnew_unknown_outcome || reasonText(S, e));
+		} finally {
+			if (inflight?.token === op.token) inflight = null;
+		}
 	}
 	const groups = (d: Delta) =>
 		[
@@ -162,7 +295,30 @@
 	</div>
 {/if}
 
-{#if $error && $answer}<StaleNote {S} error={$error} retry={() => loader.refresh(true)} />{/if}
+{#if inflight}
+	<div class="note i" role="status" data-testid="case-replace-inflight">
+		<Icon name="clock" klass="l" />
+		<p>{S.whatsnew_replace_inflight}</p>
+	</div>
+{/if}
+{#if postState}
+	<div class="note" role="alert" data-testid="case-replace-refresh-alert">
+		<Icon name="al" klass="l" />
+		<div class="row sp g12 grow">
+			<p>
+				{postState === 'replaced_refresh_failed'
+					? S.whatsnew_refresh_failed_after_replace
+					: postState === 'unknown_refresh_failed'
+						? S.whatsnew_refresh_failed_unknown
+						: S.whatsnew_dialog_stale}
+			</p>
+			<button type="button" class="btn s" on:click={retryRead} data-testid="case-replace-retry-read"
+				>{S.whatsnew_retry_read ?? S.retry}</button
+			>
+		</div>
+	</div>
+{/if}
+{#if $error && $answer}<StaleNote {S} error={$error} retry={retryRead} />{/if}
 {#if $error && !$answer}
 	<section class="card" data-testid="case-replace-error">
 		<div class="col g12 as">
@@ -200,10 +356,20 @@
 						})}
 					</p>
 				</div>
-				{#if !d.replaced_at && d.replaceable && canWrite}
-					<button type="button" class="btn big p" on:click={() => ask(d)} data-testid="case-replace"
-						>{S.whatsnew_replace}</button
-					>
+				{#if !d.replaced_at && d.replaceable && canWrite && !accessBlocked}
+					{#if d.revision}
+						<button
+							type="button"
+							class="btn big p"
+							disabled={!!inflight || !!postState}
+							on:click={() => ask(d)}
+							data-testid="case-replace">{S.whatsnew_replace}</button
+						>
+					{:else}
+						<span class="sm mut" data-testid="case-replace-no-revision"
+							>{S.whatsnew_replace_no_revision}</span
+						>
+					{/if}
 				{/if}
 			</div>
 			<div class="tiles counts" data-testid="case-delta-tiles">
@@ -349,15 +515,15 @@
 	bind:open={confirmOpen}
 	title={S.replace_confirm_title}
 	{S}
-	submit={replace}
+	submit={dialogStale || !targetRevision || accessBlocked || !!inflight ? null : replace}
 	submitText={S.whatsnew_replace}
 	testid="case-replace-dialog"
 >
 	{#if target}
 		<p class="md aw">
 			{fmt(S.whatsnew_replace_confirm, {
-				old_name: target.old.filename || '—',
-				new_name: target.new.filename || '—'
+				old_name: fileName(target.old, target.new),
+				new_name: fileName(target.new, target.old)
 			})}
 		</p>
 		{#if S.replace_links_note}
@@ -372,8 +538,14 @@
 				unsure: target.unsure.length
 			})}
 		</p>
-		{#if target.removed.length || (target.blind ?? []).length || target.old.edited_documents}
-			<div class="note">
+		{#if dialogStale}
+			<div class="note" role="alert" data-testid="case-replace-stale">
+				<Icon name="al" klass="l" />
+				<p>{S.whatsnew_dialog_stale}</p>
+			</div>
+		{/if}
+		{#if target.removed.length || (target.blind ?? []).length || target.old.edited_documents || (target.impact && (target.impact.deadlines > 0 || target.impact.manual_facts > 0 || target.impact.text_edited_pages > 0))}
+			<div class="note" data-testid="case-replace-impact">
 				<Icon name="al" klass="l" />
 				<div class="col g6">
 					{#if target.removed.length}
@@ -394,6 +566,26 @@
 					{/if}
 					{#if target.old.edited_documents}
 						<p>{fmt(S.whatsnew_replace_edits, { n: target.old.edited_documents })}</p>
+					{/if}
+					{#if target.impact?.deadlines}
+						<p>
+							{target.impact.hidden_deadlines
+								? fmt(S.whatsnew_replace_deadlines_hidden, {
+										n: target.impact.deadlines,
+										confirmed: target.impact.confirmed_deadlines,
+										hidden: target.impact.hidden_deadlines
+									})
+								: fmt(S.whatsnew_replace_deadlines, {
+										n: target.impact.deadlines,
+										confirmed: target.impact.confirmed_deadlines
+									})}
+						</p>
+					{/if}
+					{#if target.impact?.manual_facts}
+						<p>{fmt(S.whatsnew_replace_facts_manual, { n: target.impact.manual_facts })}</p>
+					{/if}
+					{#if target.impact?.text_edited_pages}
+						<p>{fmt(S.whatsnew_replace_text_edits, { n: target.impact.text_edited_pages })}</p>
 					{/if}
 				</div>
 			</div>
