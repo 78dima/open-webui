@@ -99,7 +99,7 @@ const sql = (q) =>
 async function signIn(page, who, target) {
 	await page.goto(base + target);
 	await page.waitForURL((url) => url.pathname === '/auth', { timeout: 30000 });
-	await page.locator('input[type="email"]').fill(state.emails[who]);
+	await page.locator('input[name="email"]').fill(state.emails[who]);
 	await page.locator('input[type="password"]').fill(state.password);
 	await page.locator('button[type="submit"]').click();
 	await page.waitForURL((url) => url.pathname === target, { timeout: 30000 });

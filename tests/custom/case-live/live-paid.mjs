@@ -210,7 +210,7 @@ let pagesTotal = 0;
 await step('распознавание', async () => {
 	await page.goto(base + CASE);
 	await page.waitForURL((url) => url.pathname === '/auth', { timeout: 30000 });
-	await page.locator('input[type="email"]').fill(state.emails.owner);
+	await page.locator('input[name="email"]').fill(state.emails.owner);
 	await page.locator('input[type="password"]').fill(state.password);
 	await page.locator('button[type="submit"]').click();
 	await page.waitForURL((url) => url.pathname === CASE, { timeout: 30000 });

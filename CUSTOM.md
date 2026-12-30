@@ -448,7 +448,7 @@ VPS получают один и тот же слой поверх своих `a
 | Раздел (адрес) | Компонент | Ручки сервиса |
 | --- | --- | --- |
 | Тома (`volumes`) | `Volumes.svelte` | обзор; `PATCH …/volumes/<id>`, `PATCH`/`DELETE …/files/<id>` |
-| Замена тома (`replace`) | `Replace.svelte` | `GET …/deltas` (`revision`, `impact`), `POST …/deltas/<id>/replace-confirmed` (`expected_revision`, единое состояние `inflight` до завершения `refresh`) |
+| Замена тома (`replace`) | `Replace.svelte` | `GET …/deltas` (`revision`, `impact`, `blocked` — готовая причина отказа), `POST …/deltas/<id>/replace-confirmed` (`expected_revision`, единое состояние `inflight` до завершения `refresh`) |
 | Опись (`inventory`) | `Inventory.svelte` | `GET …/documents?page=&volume=`, `PATCH …/documents/<id>`, `…/split`, `…/merge`, `GET …/pages`, `GET …/export/inventory.docx\|xlsx` |
 | Копии и расхождения (`copies`) | `Copies.svelte` | `GET …/copies` |
 | Паспорт (`passport`), Суммы (`amounts`) | `Passport.svelte`, `Amounts.svelte` | `GET`/`PATCH …/passport`, `GET …/amounts?hidden=`, `PATCH …/amounts/<id>` |

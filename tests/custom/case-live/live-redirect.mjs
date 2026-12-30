@@ -259,7 +259,7 @@ await step('переадресация включена', async () => {
 	const p = await anon.newPage();
 	await p.goto(base + OLD_CASE);
 	await p.waitForURL((url) => url.pathname === '/auth', { timeout: 30000 });
-	await p.locator('input[type="email"]').fill(state.emails.owner);
+	await p.locator('input[name="email"]').fill(state.emails.owner);
 	await p.locator('input[type="password"]').fill(state.password);
 	await p.locator('button[type="submit"]').click();
 	await p.waitForSelector('[data-testid="case-summary"]', { timeout: 60000 });

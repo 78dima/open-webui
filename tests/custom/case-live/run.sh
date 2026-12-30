@@ -56,7 +56,7 @@ docker run --rm --network none --user "$(id -u):$(id -g)" -v "$CORPUS:/corpus:ro
   -v "$PROBE/keymap.py:/keymap.py:ro" --entrypoint python "$LIVE_TOOLS_IMAGE" -I /keymap.py /corpus /work/keymap.json \
   | sed 's/^/     карта ответов модели: /' || { echo "FAIL карта ответов модели (keymap.py)"; exit 1; }
 # превращённое дело для «Замены тома»: том 1 переснят целиком (как в сквозной пробе дела) — и его карта ответов
-if (cd "$TOOLS_REPO/tools" && uv run ../corpus/case-v1/render.py build --profile mini --mutate dup-volume=1 \
+if (cd "$TOOLS_REPO/tools" && uv run --with pydantic --with pydantic-settings --with asyncpg ../corpus/case-v1/render.py build --profile mini --mutate dup-volume=1 \
       --out "$LIVE_WORK/mut" >/dev/null 2>&1); then
   mkdir -p "$WORK/mutcorpus" && ln -s "$LIVE_WORK/mut" "$WORK/mutcorpus/mini" && cp "$LIVE_WORK/mut/key.json" "$WORK/mutcorpus/key.json"
   docker run --rm --network none --user "$(id -u):$(id -g)" -v "$WORK/mutcorpus/key.json:/corpus/key.json:ro" \
