@@ -39,21 +39,28 @@ test.describe('«Замена тома», 1280', () => {
 		await expect(d).toContainText('у 3 листов одно прочтение');
 	});
 
-	test('«Заменить файл тома» — своё окно с фактами сверки; отказ сервиса — в окне; после замены — сообщение и перечитывание', async ({ page }) => {
+	test('«Заменить файл тома» — окно с фактами и последствиями; 409 требует переоткрыть на свежей версии; после замены — сообщение и перечитывание', async ({ page }) => {
 		let refuse = true;
 		let replaced = false;
+		let rev = 'rev-initial-1';
+		const posted: any[] = [];
 		const { calls } = await openSection(page, {
 			section: 'replace',
 			routes: {
 				deltas: (r: any) => {
 					const d = deltas();
+					d.deltas[0].revision = replaced ? null : rev;
 					if (replaced) Object.assign(d.deltas[0], { replaced_at: '2025-12-07T09:41:00Z', replaced_by_name: 'Лебедева А. В.' });
 					return r.fulfill({ json: d });
 				},
-				'deltas/1/replace': (r: any) => {
-					if (refuse) return r.fulfill({ status: 409, json: { detail: S.whatsnew_err_changed ?? 'файлы сверки изменились — обновите страницу дела' } });
+				'deltas/1/replace-confirmed': (r: any, call: any) => {
+					posted.push(call.body);
+					if (refuse) {
+						rev = 'rev-fresh-2';
+						return r.fulfill({ status: 409, json: { detail: S.whatsnew_err_changed ?? 'файлы сверки изменились — обновите страницу дела' } });
+					}
 					replaced = true;
-					return r.fulfill({ json: { ok: true } });
+					return r.fulfill({ json: { replaced: true, delta_id: 1 } });
 				}
 			}
 		});
@@ -67,22 +74,143 @@ test.describe('«Замена тома», 1280', () => {
 		await expect(dlg).toContainText('Листы прежнего файла, не найденные в новом: 1 (т. 4, файл «tom-4.pdf», стр. 117). После замены их в деле не будет.');
 		await expect(dlg).toContainText('тот ли это лист — не подтверждено: 1');
 		await expect(dlg).toContainText('В описи прежнего файла есть ваши правки: 2.');
+		await expect(dlg.getByTestId('case-replace-impact')).toContainText('2');
+		await expect(dlg.getByTestId('case-replace-impact')).toContainText('1');
 		await page.keyboard.press('Escape');
 		await expect(dlg).toHaveCount(0);
 		expect(writes(calls)).toEqual([]);
 		await page.getByTestId('case-replace').click();
 		await dlg.getByRole('button', { name: S.whatsnew_replace }).click();
 		await expect(dlg.getByTestId('case-dialog-error')).toContainText('Не получилось: файлы сверки изменились');
+		await expect(dlg.getByTestId('case-replace-stale')).toBeVisible();
+		await expect(dlg.getByTestId('case-dialog-submit')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(dlg).toHaveCount(0);
 		refuse = false;
+		await page.getByTestId('case-replace').click();
 		await dlg.getByRole('button', { name: S.whatsnew_replace }).click();
 		await expect(dlg).toHaveCount(0);
 		await expect(page.getByText(S.whatsnew_replace_done)).toBeVisible();
 		await expect(page.getByTestId('case-delta-replaced')).toContainText(/Заменён 07\.12\.2025, \d\d:41 Лебедева А\. В\./);
 		await expect(page.getByTestId('case-replace')).toHaveCount(0);
-		// у заменённого прежние листы — без ссылок (их в деле уже нет)
 		await expect(page.getByTestId('case-delta-removed').getByRole('link')).toHaveCount(0);
-		expect(writes(calls)).toEqual(['POST /deltas/1/replace', 'POST /deltas/1/replace']);
+		expect(writes(calls)).toEqual(['POST /deltas/1/replace-confirmed', 'POST /deltas/1/replace-confirmed']);
+		expect(posted).toEqual([{ expected_revision: 'rev-initial-1' }, { expected_revision: 'rev-fresh-2' }]);
 		expect(asked).toBe(0);
+	});
+
+	test('защита UI: нет revision, смена revision под курсором, Escape во время POST, отказ GET после 200 и 403/404', async ({ page }) => {
+		// 1) нет revision — действие недоступно
+		await openSection(page, {
+			section: 'replace',
+			routes: {
+				deltas: (r: any) => {
+					const d = deltas();
+					d.deltas[0].revision = null;
+					d.deltas[0].old.filename = 'same.pdf';
+					d.deltas[0].new.filename = 'same.pdf';
+					return r.fulfill({ json: d });
+				}
+			}
+		});
+		await expect(page.getByTestId('case-replace')).toHaveCount(0);
+		await expect(page.getByTestId('case-replace-no-revision')).toBeVisible();
+
+		// 2) смена revision при открытом диалоге + одноименные файлы
+		let rev = 'rev-a';
+		let releasePost!: () => void;
+		let postStarted!: () => void;
+		const postPromise = new Promise<void>((res) => (releasePost = res));
+		const startedPromise = new Promise<void>((res) => (postStarted = res));
+		let postCount = 0;
+		let failNextGet = false;
+		let replaced = false;
+		const { calls } = await openSection(page, {
+			section: 'replace',
+			routes: {
+				deltas: (r: any) => {
+					if (failNextGet) {
+						failNextGet = false;
+						return r.fulfill({ status: 503, json: { detail: 'временно недоступно' } });
+					}
+					const d = deltas();
+					d.deltas[0].revision = replaced ? null : rev;
+					d.deltas[0].old.filename = 'same.pdf';
+					d.deltas[0].new.filename = 'same.pdf';
+					if (replaced) Object.assign(d.deltas[0], { replaced_at: '2025-12-07T09:41:00Z' });
+					return r.fulfill({ json: d });
+				},
+				'deltas/1/replace-confirmed': async (r: any) => {
+					postCount += 1;
+					postStarted();
+					await postPromise;
+					replaced = true;
+					failNextGet = true;
+					return r.fulfill({ json: { replaced: true, delta_id: 1 } });
+				}
+			}
+		});
+		await page.getByTestId('case-replace').click();
+		const dlg = dialog(page);
+		await expect(dlg).toContainText('#10');
+		await expect(dlg).toContainText('#31');
+		rev = 'rev-b';
+		await refresh(page);
+		await expect(dlg.getByTestId('case-replace-stale')).toBeVisible();
+		await expect(dlg.getByTestId('case-dialog-submit')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		// повторно открываем на rev-b, отправляем POST и жмём Escape до ответа
+		await page.getByTestId('case-replace').click();
+		await dlg.getByRole('button', { name: S.whatsnew_replace }).click();
+		await startedPromise;
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('case-replace-inflight')).toBeVisible();
+		await expect(page.getByTestId('case-replace')).toBeDisabled();
+		releasePost();
+		await expect(page.getByTestId('case-replace-refresh-alert')).toBeVisible();
+		expect(postCount).toBe(1);
+		// повтор чтения без нового POST
+		await page.getByTestId('case-replace-retry-read').click();
+		await expect(page.getByTestId('case-delta-replaced')).toBeVisible();
+		expect(writes(calls)).toEqual(['POST /deltas/1/replace-confirmed']);
+
+		// 3) отказ 403/404 после открытия окна убирает опасное действие
+		await openSection(page, {
+			section: 'replace',
+			routes: {
+				deltas: (r: any) => r.fulfill({ json: deltas() }),
+				'deltas/1/replace-confirmed': (r: any) => r.fulfill({ status: 404, json: { detail: 'нет доступа' } })
+			}
+		});
+		await page.getByTestId('case-replace').click();
+		await dialog(page).getByRole('button', { name: S.whatsnew_replace }).click();
+		await expect(dialog(page).getByTestId('case-dialog-error')).toContainText('нет доступа');
+		await expect(dialog(page).getByTestId('case-dialog-submit')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('case-replace')).toHaveCount(0);
+
+		// 4) неизвестный исход (обрыв 0 / 500) + отказ GET показывает отдельное предупреждение без повтора POST
+		let failGetAfterUnknown = false;
+		let unknownCalls = 0;
+		await openSection(page, {
+			section: 'replace',
+			routes: {
+				deltas: (r: any) => {
+					if (failGetAfterUnknown) return r.fulfill({ status: 503, json: { detail: 'сеть' } });
+					return r.fulfill({ json: deltas() });
+				},
+				'deltas/1/replace-confirmed': (r: any) => {
+					unknownCalls += 1;
+					failGetAfterUnknown = true;
+					return r.abort('failed');
+				}
+			}
+		});
+		await page.getByTestId('case-replace').click();
+		await dialog(page).getByRole('button', { name: S.whatsnew_replace }).click();
+		await expect(page.getByTestId('case-replace-refresh-alert')).toContainText(S.whatsnew_refresh_failed_unknown);
+		expect(unknownCalls).toBe(1);
+		await expect(page.getByTestId('case-replace')).toBeDisabled();
 	});
 
 	test('заменить нельзя — сказано почему; «только чтение» кнопки не видит; пусто; ошибка и «Повторить»', async ({ page }) => {

@@ -129,6 +129,18 @@
    "complete": true,
    "single_reading": 3,
    "replaceable": true,
+   "revision": "rev-initial-1",
+   "impact": {
+    "documents": 5,
+    "edited_documents": 2,
+    "facts": 4,
+    "manual_facts": 1,
+    "fact_continuations": 0,
+    "deadlines": 2,
+    "confirmed_deadlines": 1,
+    "hidden_deadlines": 0,
+    "text_edited_pages": 1
+   },
    "replaced_at": null,
    "replaced_by": null,
    "replaced_by_name": null,

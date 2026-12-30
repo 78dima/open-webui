@@ -514,7 +514,7 @@ await step('замена тома', async () => {
 	const head = (await card.getByRole('heading', { level: 2 }).textContent()).trim();
 	const tiles = await texts(card.getByTestId('case-delta-tiles').locator('.v'));
 	const d = (await tools('/deltas')).deltas[0];
-	ok(head === fmt(S.replace_head, { volume: '1' }) && Number(tiles[0]) === d.same && Number(tiles[1]) === d.added.length && Number(tiles[2]) === d.removed.length,
+	ok(head === fmt(S.replace_head, { volume: '1' }) && Number(tiles[0]) === d.same && Number(tiles[1]) === d.added.length && Number(tiles[2]) === d.removed.length && !!d.revision && !!d.impact,
 		`«${head}»: плитки счёта — те же листы ${tiles[0]}, добавлены ${tiles[1]}, нет в новом ${tiles[2]}, изменены ${tiles[3]}, не сверены ${tiles[4]} (как в ответе сервиса)`);
 	await shot(page, 'live-sec-replace-1280');
 	await page.getByTestId('case-replace').click();
