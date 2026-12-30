@@ -77,6 +77,7 @@ test.describe('«Замена тома», 1280', () => {
 		await expect(dlg.getByTestId('case-replace-impact')).toContainText('2');
 		await expect(dlg.getByTestId('case-replace-impact')).toContainText('1');
 		await expect(dlg.getByTestId('case-replace-impact')).toContainText('Листы прежнего файла, текст которых не прочитан: 3.');
+		await expect(dlg.getByTestId('case-replace-impact')).toContainText('Листы нового файла, текст которых не прочитан: 2.');
 		await page.keyboard.press('Escape');
 		await expect(dlg).toHaveCount(0);
 		expect(writes(calls)).toEqual([]);
@@ -115,7 +116,6 @@ test.describe('«Замена тома», 1280', () => {
 			}
 		});
 		await expect(page.getByTestId('case-replace')).toHaveCount(0);
-		await expect(page.getByTestId('case-replace-no-revision')).toBeVisible();
 
 		// 2) смена revision при открытом диалоге + одноименные файлы
 		let rev = 'rev-a';
@@ -175,12 +175,16 @@ test.describe('«Замена тома», 1280', () => {
 		await expect(page.getByTestId('case-delta-replaced')).toBeVisible();
 		expect(writes(calls)).toEqual(['POST /deltas/1/replace-confirmed']);
 
-		// 3) отказ 403/404 после открытия окна убирает опасное действие
+		// 3) отказ 403/404 после открытия окна убирает опасное действие: право записи — в ответе раздела
+		let canWrite = true;
 		await openSection(page, {
 			section: 'replace',
 			routes: {
-				deltas: (r: any) => r.fulfill({ json: deltas() }),
-				'deltas/1/replace-confirmed': (r: any) => r.fulfill({ status: 404, json: { detail: 'нет доступа' } })
+				deltas: (r: any) => r.fulfill({ json: { ...deltas(), can_write: canWrite } }),
+				'deltas/1/replace-confirmed': (r: any) => {
+					canWrite = false;
+					return r.fulfill({ status: 404, json: { detail: 'нет доступа' } });
+				}
 			}
 		});
 		await page.getByTestId('case-replace').click();
@@ -189,6 +193,9 @@ test.describe('«Замена тома», 1280', () => {
 		await expect(dialog(page).getByTestId('case-dialog-submit')).toHaveCount(0);
 		await page.keyboard.press('Escape');
 		await expect(page.getByTestId('case-replace')).toHaveCount(0);
+		canWrite = true;
+		await refresh(page);
+		await expect(page.getByTestId('case-replace')).toBeEnabled();
 
 		// 4) неизвестный исход (обрыв 0 / 500) + отказ GET показывает отдельное предупреждение без повтора POST
 		let failGetAfterUnknown = false;
@@ -236,6 +243,40 @@ test.describe('«Замена тома», 1280', () => {
 		down = false;
 		await page.getByTestId('case-stale').getByRole('button').click();
 		await expect(page.getByTestId('case-replace')).toBeEnabled();
+		// то же, когда раздел перечитался сам, без «Повторить»
+		await page.getByTestId('case-replace').click();
+		await dialog(page).getByRole('button', { name: S.whatsnew_replace }).click();
+		await expect(dialog(page).getByTestId('case-dialog-error')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('case-replace')).toBeDisabled();
+		down = false;
+		await refresh(page);
+		await expect(page.getByTestId('case-replace')).toBeEnabled();
+		await expect(page.getByTestId('case-stale')).toHaveCount(0);
+	});
+
+	test('окно закрыли до ответа: отказ виден на странице, замену можно начать заново', async ({ page }) => {
+		let answer!: () => void;
+		const wait = new Promise<void>((done) => (answer = done));
+		await openSection(page, {
+			section: 'replace',
+			routes: {
+				deltas: deltas(),
+				'deltas/1/replace-confirmed': async (r: any) => {
+					await wait;
+					return r.fulfill({ status: 409, json: { detail: 'файлы сверки изменились' } });
+				}
+			}
+		});
+		await page.getByTestId('case-replace').click();
+		await dialog(page).getByRole('button', { name: S.whatsnew_replace }).click();
+		await expect(page.getByTestId('case-replace-inflight')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dialog(page)).toHaveCount(0);
+		answer();
+		await expect(page.getByText('файлы сверки изменились')).toBeVisible();
+		await page.getByTestId('case-replace').click();
+		await expect(dialog(page).getByTestId('case-dialog-submit')).toBeEnabled();
 	});
 
 	test('заменить нельзя — сказано почему; «только чтение» кнопки не видит; пусто; ошибка и «Повторить»', async ({ page }) => {
@@ -247,7 +288,7 @@ test.describe('«Замена тома», 1280', () => {
 				deltas: (r: any) => {
 					if (mode === 'fail') return r.fulfill({ status: 500, json: { detail: 'сбой сервиса' } });
 					if (mode === 'empty') return r.fulfill({ json: fixture('deltas-empty') });
-					const d = deltas();
+					const d = { ...deltas(), can_write: false };
 					d.deltas.push({ ...d.deltas[0], id: 2, replaceable: false, revision: null, blocked: 'причина от сервиса' });
 					return r.fulfill({ json: d });
 				}

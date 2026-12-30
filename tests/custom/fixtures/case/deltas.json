@@ -9,13 +9,14 @@
     "filename": "tom-4.pdf",
     "pages": 209,
     "removed": false,
-    "edited_documents": 2
+    "unread_pages": 3
    },
    "new": {
     "file_id": 31,
     "filename": "tom-4-pereskan.pdf",
     "pages": 212,
-    "removed": false
+    "removed": false,
+    "unread_pages": 2
    },
    "same": 201,
    "added": [
@@ -139,8 +140,7 @@
     "deadlines": 2,
     "confirmed_deadlines": 1,
     "hidden_deadlines": 0,
-    "text_edited_pages": 1,
-    "unread_pages": 3
+    "text_edited_pages": 1
    },
    "replaced_at": null,
    "replaced_by": null,
@@ -148,5 +148,6 @@
    "created_at": "2025-11-14T11:00:00+00:00"
   }
  ],
- "total": 1
+ "total": 1,
+ "can_write": true
 }
