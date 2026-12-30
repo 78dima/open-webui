@@ -76,13 +76,14 @@ test.describe('«Замена тома», 1280', () => {
 		await expect(dlg).toContainText('В описи прежнего файла есть ваши правки: 2.');
 		await expect(dlg.getByTestId('case-replace-impact')).toContainText('2');
 		await expect(dlg.getByTestId('case-replace-impact')).toContainText('1');
+		await expect(dlg.getByTestId('case-replace-impact')).toContainText('Листы прежнего файла, текст которых не прочитан: 3.');
 		await page.keyboard.press('Escape');
 		await expect(dlg).toHaveCount(0);
 		expect(writes(calls)).toEqual([]);
 		await page.getByTestId('case-replace').click();
 		await dlg.getByRole('button', { name: S.whatsnew_replace }).click();
 		await expect(dlg.getByTestId('case-dialog-error')).toContainText('Не получилось: файлы сверки изменились');
-		await expect(dlg.getByTestId('case-replace-stale')).toBeVisible();
+		await expect(dlg.getByTestId('case-replace-stale')).toHaveCount(0); // причина одна — ответ сервиса
 		await expect(dlg.getByTestId('case-dialog-submit')).toHaveCount(0);
 		await page.keyboard.press('Escape');
 		await expect(dlg).toHaveCount(0);
@@ -211,6 +212,30 @@ test.describe('«Замена тома», 1280', () => {
 		await expect(page.getByTestId('case-replace-refresh-alert')).toContainText(S.whatsnew_refresh_failed_unknown);
 		expect(unknownCalls).toBe(1);
 		await expect(page.getByTestId('case-replace')).toBeDisabled();
+
+		// 5) 503 на замену и на перечитывание: повторить нельзя, пока список не прочитан заново
+		let down = false;
+		let refused = 0;
+		await openSection(page, {
+			section: 'replace',
+			routes: {
+				deltas: (r: any) => (down ? r.fulfill({ status: 503, json: { detail: 'временно недоступно' } }) : r.fulfill({ json: deltas() })),
+				'deltas/1/replace-confirmed': (r: any) => {
+					refused += 1;
+					down = true;
+					return r.fulfill({ status: 503, json: { detail: 'права сейчас не проверить' } });
+				}
+			}
+		});
+		await page.getByTestId('case-replace').click();
+		await dialog(page).getByRole('button', { name: S.whatsnew_replace }).click();
+		await expect(dialog(page).getByTestId('case-dialog-error')).toContainText('права сейчас не проверить');
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('case-replace')).toBeDisabled();
+		expect(refused).toBe(1);
+		down = false;
+		await page.getByTestId('case-stale').getByRole('button').click();
+		await expect(page.getByTestId('case-replace')).toBeEnabled();
 	});
 
 	test('заменить нельзя — сказано почему; «только чтение» кнопки не видит; пусто; ошибка и «Повторить»', async ({ page }) => {
@@ -223,14 +248,14 @@ test.describe('«Замена тома», 1280', () => {
 					if (mode === 'fail') return r.fulfill({ status: 500, json: { detail: 'сбой сервиса' } });
 					if (mode === 'empty') return r.fulfill({ json: fixture('deltas-empty') });
 					const d = deltas();
-					d.deltas.push({ ...d.deltas[0], id: 2, replaceable: false });
+					d.deltas.push({ ...d.deltas[0], id: 2, replaceable: false, revision: null, blocked: 'причина от сервиса' });
 					return r.fulfill({ json: d });
 				}
 			}
 		});
 		await expect(page.getByTestId('case-delta')).toHaveCount(2);
 		await expect(page.getByTestId('case-replace')).toHaveCount(0); // право «только чтение»
-		await expect(page.getByTestId('case-delta').nth(1).getByTestId('case-delta-not-same')).toHaveText(S.whatsnew_not_same);
+		await expect(page.getByTestId('case-delta').nth(1).getByTestId('case-delta-blocked')).toHaveText('причина от сервиса');
 		mode = 'empty';
 		await refresh(page);
 		await expect(page.getByTestId('case-replace-empty')).toHaveText(S.whatsnew_empty);

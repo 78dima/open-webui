@@ -37,6 +37,7 @@
 		confirmed_deadlines: number;
 		hidden_deadlines: number;
 		text_edited_pages: number;
+		unread_pages?: number;
 	};
 	type FileInfo = {
 		file_id?: number | null;
@@ -61,6 +62,7 @@
 		noisy?: { new: Sheet }[];
 		single_reading?: number;
 		replaceable?: boolean;
+		blocked?: string | null;
 		revision?: string | null;
 		impact?: Impact | null;
 		replaced_at?: string | null;
@@ -141,15 +143,13 @@
 	let target: Delta | null = null;
 	let targetRevision: string | null = null;
 	let confirmOpen = false;
-	let dialogStale = false;
+	// почему подтвердить уже нельзя: отчёт сменился под открытым окном или сервис отказал (отказ — своей строкой ошибки)
+	let dialogStale: null | 'changed' | 'refused' = null;
 	// Держим состояние выполняемой операции в разделе: FormDialog сбрасывает busy при закрытии (Esc / Отмена).
 	let inflight: { deltaId: number; revision: string; token: number } | null = null;
 	let opSeq = 0;
-	let postState:
-		| null
-		| 'replaced_refresh_failed'
-		| 'refresh_failed'
-		| 'unknown_refresh_failed' = null;
+	let postState: null | 'replaced_refresh_failed' | 'refresh_failed' | 'unknown_refresh_failed' =
+		null;
 	let accessBlocked = false;
 
 	$: if (confirmOpen && target && !inflight && !dialogStale) {
@@ -161,24 +161,17 @@
 			!live.revision ||
 			live.revision !== targetRevision
 		) {
-			dialogStale = true;
+			dialogStale = 'changed';
 		}
 	}
 
 	const ask = (d: Delta) => {
-		if (
-			inflight ||
-			postState ||
-			accessBlocked ||
-			d.replaced_at ||
-			!d.replaceable ||
-			!d.revision
-		) {
+		if (inflight || postState || accessBlocked || d.replaced_at || !d.replaceable || !d.revision) {
 			return;
 		}
 		target = d;
 		targetRevision = d.revision;
-		dialogStale = false;
+		dialogStale = null;
 		confirmOpen = true;
 	};
 
@@ -216,25 +209,20 @@
 			if (status === 403 || status === 404) {
 				accessBlocked = true;
 				await loader.refresh(true);
-				dialogStale = true;
+				dialogStale = 'refused';
 				throw e;
 			}
-			if (status === 503) {
-				await loader.refresh(true);
-				dialogStale = true;
-				throw e;
-			}
-			if (status === 409) {
+			if (status === 409 || status === 503) {
 				await loader.refresh(true);
 				if (get(loader.error)) postState = 'refresh_failed';
-				dialogStale = true;
+				dialogStale = 'refused';
 				throw e;
 			}
 			// Неизвестный исход (обрыв, таймаут, 500): перечитываем, не повторяя POST автоматически.
 			await loader.refresh(true);
 			if (get(loader.error)) {
 				postState = 'unknown_refresh_failed';
-				dialogStale = true;
+				dialogStale = 'refused';
 				confirmOpen = false;
 				return;
 			}
@@ -244,7 +232,7 @@
 				caseToast(S.whatsnew_replace_done);
 				return;
 			}
-			dialogStale = true;
+			dialogStale = 'refused';
 			throw new Error(S.whatsnew_unknown_outcome || reasonText(S, e));
 		} finally {
 			if (inflight?.token === op.token) inflight = null;
@@ -301,16 +289,14 @@
 		<p>{S.whatsnew_replace_inflight}</p>
 	</div>
 {/if}
-{#if postState}
+{#if postState && postState !== 'refresh_failed'}
 	<div class="note" role="alert" data-testid="case-replace-refresh-alert">
 		<Icon name="al" klass="l" />
 		<div class="row sp g12 grow">
 			<p>
 				{postState === 'replaced_refresh_failed'
 					? S.whatsnew_refresh_failed_after_replace
-					: postState === 'unknown_refresh_failed'
-						? S.whatsnew_refresh_failed_unknown
-						: S.whatsnew_dialog_stale}
+					: S.whatsnew_refresh_failed_unknown}
 			</p>
 			<button type="button" class="btn s" on:click={retryRead} data-testid="case-replace-retry-read"
 				>{S.whatsnew_retry_read ?? S.retry}</button
@@ -504,8 +490,8 @@
 						who: d.replaced_by_name || d.replaced_by || ''
 					})}
 				</p>
-			{:else if !d.replaceable && !d.old.removed && !d.new.removed}
-				<p class="sm mut" data-testid="case-delta-not-same">{S.whatsnew_not_same}</p>
+			{:else if d.blocked && !d.old.removed && !d.new.removed}
+				<p class="sm mut" data-testid="case-delta-blocked">{d.blocked}</p>
 			{/if}
 		</section>
 	{/each}
@@ -538,13 +524,13 @@
 				unsure: target.unsure.length
 			})}
 		</p>
-		{#if dialogStale}
+		{#if dialogStale === 'changed'}
 			<div class="note" role="alert" data-testid="case-replace-stale">
 				<Icon name="al" klass="l" />
 				<p>{S.whatsnew_dialog_stale}</p>
 			</div>
 		{/if}
-		{#if target.removed.length || (target.blind ?? []).length || target.old.edited_documents || (target.impact && (target.impact.deadlines > 0 || target.impact.manual_facts > 0 || target.impact.text_edited_pages > 0))}
+		{#if target.removed.length || (target.blind ?? []).length || target.old.edited_documents || (target.impact && (target.impact.deadlines > 0 || target.impact.manual_facts > 0 || target.impact.text_edited_pages > 0 || target.impact.unread_pages))}
 			<div class="note" data-testid="case-replace-impact">
 				<Icon name="al" klass="l" />
 				<div class="col g6">
@@ -586,6 +572,9 @@
 					{/if}
 					{#if target.impact?.text_edited_pages}
 						<p>{fmt(S.whatsnew_replace_text_edits, { n: target.impact.text_edited_pages })}</p>
+					{/if}
+					{#if target.impact?.unread_pages}
+						<p>{fmt(S.whatsnew_replace_unread, { n: target.impact.unread_pages })}</p>
 					{/if}
 				</div>
 			</div>

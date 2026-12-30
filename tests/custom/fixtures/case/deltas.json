@@ -139,7 +139,8 @@
     "deadlines": 2,
     "confirmed_deadlines": 1,
     "hidden_deadlines": 0,
-    "text_edited_pages": 1
+    "text_edited_pages": 1,
+    "unread_pages": 3
    },
    "replaced_at": null,
    "replaced_by": null,
