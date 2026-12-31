@@ -16,7 +16,9 @@ export function citationExtension() {
 			// Match ONE OR MORE adjacent [1], [1,2], or [1#foo] blocks
 			// Example matched: "[1][2,3][4#bar]"
 			// We allow: digits, commas, spaces, and # followed by non-control chars (excluding ] and ,)
-			const rule = /^(\[(?:\d+(?:#[^,\]\s]+)?(?:,\s*\d+(?:#[^,\]\s]+)?)*)\])+/;
+			// A bracket group followed by a link destination is a Markdown link: "[3](/page)"
+			const rule =
+				/^(\[(?:\d+(?:#[^,\]\s]+)?(?:,\s*\d+(?:#[^,\]\s]+)?)*)\](?!\([^)\s]*(?:\)|\s+["'(])))+/;
 			const match = rule.exec(src);
 			if (!match) return;
 
